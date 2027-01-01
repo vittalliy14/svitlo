@@ -341,7 +341,7 @@ class MainActivity : ComponentActivity() {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.version, versionName))
-                    Text(stringResource(R.string.developer, "Vitaliy Onyshchenko"))
+                    Text(stringResource(R.string.developer, "Vitalii Onyshchenko"))
                 }
             }
             Text(stringResource(R.string.about))
