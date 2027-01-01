@@ -17,6 +17,8 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -63,23 +65,19 @@ private fun Content(ctx: Context) {
         if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
         if (s != null && store.stale) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
         if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
-        // A plain column: launchers refresh it more reliably than a scrolling list.
-        Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            groups.take(4).forEach { group ->
-                // Full details fit for one or two groups; more groups get the short card.
-                GroupCard(ctx, s, group, now, wide, detailed = wide && groups.size <= 2)
-            }
+        // A widget cannot grow by itself, so groups that do not fit are reached by scrolling.
+        LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+            items(groups) { group -> GroupCard(ctx, s, group, now, wide) }
         }
     }
 }
 
 @Composable
-private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime, wide: Boolean, detailed: Boolean) {
+private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime, wide: Boolean) {
     val st = status(ctx, s, group, now)
     val tint = ColorProvider(Color(color(st.power)))
     val main = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp)
     val bold = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    val small = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp)
 
     Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
         Column(
@@ -97,12 +95,7 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                     style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
                 Text(if (wide) ctx.getString(R.string.group, group) else group, style = bold)
             }
-            if (st.until != null) {
-                Column(GlanceModifier.fillMaxWidth()) {
-                    Text(st.what, maxLines = 1, style = main)
-                    AndroidRemoteViews(countdown(ctx, st.until))
-                }
-            }
+            if (st.until != null) AndroidRemoteViews(countdown(ctx, st), GlanceModifier.fillMaxWidth())
             if (wide && s != null) {
                 val slots = s.slots(group, now.toLocalDate())
                 Column(GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
@@ -119,48 +112,22 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                             style = TextStyle(color = ColorProvider(Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         )
                     }
-                    if (detailed) HourScale(small)
                 }
                 val list = periods(slots)
                 val times = list.joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
                 if (times.isNotEmpty()) Text(ctx.getString(R.string.outages, times), maxLines = 2, style = main)
-                if (detailed) {
-                    val minutes = list.filter { it.power == Power.OFF }.sumOf { (it.to - it.from) * 30 }
-                    if (slots.any { it != Power.UNKNOWN }) {
-                        Text(ctx.getString(R.string.widget_total, hoursText(ctx, minutes)), maxLines = 1, style = small)
-                    }
-                    Text(tomorrowText(ctx, s.slots(group, now.toLocalDate().plusDays(1))), maxLines = 2, style = small)
-                }
             }
         }
     }
 }
 
-/** 00, 06, 12, 18, 24 under the bar, each at its own place. */
-@Composable
-private fun HourScale(style: TextStyle) {
-    Row(GlanceModifier.fillMaxWidth()) {
-        listOf("00", "06", "12", "18").forEach { Text(it, style = style, modifier = GlanceModifier.defaultWeight()) }
-        Text("24", style = style)
-    }
-}
-
-private fun hoursText(ctx: Context, minutes: Int): String = when {
-    minutes == 0 -> ctx.getString(R.string.hours, 0)
-    minutes % 60 == 0 -> ctx.getString(R.string.hours, minutes / 60)
-    minutes < 60 -> ctx.getString(R.string.minutes, minutes)
-    else -> ctx.getString(R.string.hours, minutes / 60) + " " + ctx.getString(R.string.minutes, minutes % 60)
-}
-
-private fun tomorrowText(ctx: Context, slots: List<Power>): String {
-    if (slots.all { it == Power.UNKNOWN }) return ctx.getString(R.string.tomorrow_unknown)
-    val times = periods(slots).joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
-    return if (times.isEmpty()) ctx.getString(R.string.tomorrow_none) else ctx.getString(R.string.tomorrow_outages, times)
-}
-
 /** The system itself counts this down every second, even while the app is not running. */
-private fun countdown(ctx: Context, until: ZonedDateTime): RemoteViews =
+private fun countdown(ctx: Context, st: Status): RemoteViews =
     RemoteViews(ctx.packageName, R.layout.widget_timer).apply {
+        val until = st.until!!
+        // The long "schedule known only until" text would not fit beside the countdown.
+        val unknown = st.what == ctx.getString(R.string.next_unknown, hhmm(until))
+        setTextViewText(R.id.what, if (unknown) ctx.getString(R.string.widget_until, hhmm(until)) else st.what)
         val base = SystemClock.elapsedRealtime() + until.toInstant().toEpochMilli() - System.currentTimeMillis()
         setChronometerCountDown(R.id.timer, true)
         setChronometer(R.id.timer, base, ctx.getString(R.string.timer_format), true)
