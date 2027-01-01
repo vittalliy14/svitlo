@@ -223,7 +223,9 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.group, group), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = onRemove, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.remove)) }
+                    IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
+                        Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove), tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
