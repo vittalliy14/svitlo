@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,16 +35,20 @@ private fun sky(code: Int, day: Boolean): List<Color> = when {
     else -> listOf(Color(0xFF455A64), Color(0xFF78909C))
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(region: String) {
     val ctx = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    // The spinner is shown only for a swipe, not for the load on opening.
+    var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(region, attempt) {
         loading = true
         failed = !withContext(Dispatchers.IO) { loadWeather(ctx.applicationContext, region) }
         loading = false
+        pulled = false
     }
     val file = weatherFile(ctx, region)
     val weather = remember(region, loading) {
@@ -51,27 +56,34 @@ fun WeatherScreen(region: String) {
     }
     val city = stringArrayResource(R.array.city_names)[REGIONS.indexOf(region)]
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    // Swiping down from the top loads the forecast again.
+    PullToRefreshBox(
+        isRefreshing = pulled,
+        onRefresh = { pulled = true; loading = true; attempt++ },
+        modifier = Modifier.fillMaxSize()
     ) {
-        if (failed && weather != null) Text(
-            stringResource(R.string.weather_old, stamp(java.time.Instant.ofEpochMilli(file.lastModified()))),
-            color = MaterialTheme.colorScheme.error
-        )
-        if (weather == null) {
-            if (loading) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            else Text(stringResource(R.string.weather_failed), color = MaterialTheme.colorScheme.error)
-        } else {
-            Now(weather, city)
-            Hours(weather.hours)
-            Days(weather.days)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (failed && weather != null) Text(
+                stringResource(R.string.weather_old, stamp(java.time.Instant.ofEpochMilli(file.lastModified()))),
+                color = MaterialTheme.colorScheme.error
+            )
+            if (weather == null) {
+                if (loading) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                else Text(stringResource(R.string.weather_failed), color = MaterialTheme.colorScheme.error)
+            } else {
+                Now(weather, city)
+                Hours(weather.hours)
+                Days(weather.days)
+            }
+            OutlinedButton(onClick = { attempt++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.refresh))
+            }
+            Text("Open-Meteo.com · CC BY 4.0", style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        OutlinedButton(onClick = { attempt++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.refresh))
-        }
-        Text("Open-Meteo.com · CC BY 4.0", style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
 }
 
