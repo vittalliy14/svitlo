@@ -71,7 +71,12 @@ class MainActivity : ComponentActivity() {
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
         ModalNavigationDrawer(drawerState = drawer, drawerContent = {
             ModalDrawerSheet {
-                Text(stringResource(R.string.app_name), Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The same picture as the app icon on the phone's screen.
+                    Icon(painterResource(R.drawable.ic_bolt), null, Modifier.size(32.dp), tint = Color.Unspecified)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                }
                 listOf(R.string.home to R.drawable.ic_home, R.string.info to R.drawable.ic_info).forEachIndexed { i, (label, icon) ->
                     NavigationDrawerItem(
                         label = { Text(stringResource(label)) },
