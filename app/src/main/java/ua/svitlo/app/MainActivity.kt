@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun GroupCard(s: Schedule?, group: String, now: ZonedDateTime, onRemove: () -> Unit) {
         var expanded by rememberSaveable { mutableStateOf(false) }
+        var todayOpen by rememberSaveable { mutableStateOf(false) }
         val st = status(this, s, group, now)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -164,14 +165,19 @@ class MainActivity : ComponentActivity() {
                     val today = now.toLocalDate()
                     val slots = s.slots(group, today)
                     if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now)
-                    Day(R.string.today, s, group, today)
+                    Text(stringResource(R.string.today), style = MaterialTheme.typography.titleSmall)
+                    if (todayOpen) Day(s, group, today)
+                    TextButton(onClick = { todayOpen = !todayOpen }) {
+                        Text(stringResource(if (todayOpen) R.string.hide else R.string.details))
+                    }
                     TextButton(onClick = { expanded = !expanded }) {
                         Text(stringResource(if (expanded) R.string.hide else R.string.show_tomorrow))
                     }
                     if (expanded) {
                         val tomorrow = s.slots(group, today.plusDays(1))
                         if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null)
-                        Day(R.string.tomorrow, s, group, today.plusDays(1))
+                        Text(stringResource(R.string.tomorrow), style = MaterialTheme.typography.titleSmall)
+                        Day(s, group, today.plusDays(1))
                     }
                 }
             }
@@ -220,9 +226,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Day(title: Int, s: Schedule, group: String, date: LocalDate) {
+    private fun Day(s: Schedule, group: String, date: LocalDate) {
         val slots = s.slots(group, date)
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
         if (slots.all { it == Power.UNKNOWN }) {
             Text(stringResource(R.string.unknown))
             return

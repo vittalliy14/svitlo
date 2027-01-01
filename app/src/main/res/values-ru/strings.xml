@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">xsvitlo</string>
+    <string name="app_name">XSvitlo</string>
     <string name="choose_group">Выберите очередь</string>
     <string name="group">Очередь %1$s</string>
     <string name="on">Свет есть</string>
@@ -33,4 +33,5 @@
     <string name="show_tomorrow">Показать завтра</string>
     <string name="length">%1$d ч %2$d мин</string>
     <string name="outages">Отключения: %1$s</string>
+    <string name="details">Подробно</string>
 </resources>
