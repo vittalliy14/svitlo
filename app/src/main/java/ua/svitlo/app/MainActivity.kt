@@ -1,6 +1,7 @@
 package ua.svitlo.app
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.ui.geometry.CornerRadius
@@ -89,6 +90,8 @@ class MainActivity : ComponentActivity() {
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
+                    Triple(6, R.string.stats, R.drawable.ic_stats),
+                    Triple(7, R.string.bag, R.drawable.ic_bag),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
@@ -107,7 +110,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                     // Quick links: from Home to the alert map, from the map and the weather back Home.
                     if (tab != 1) {
@@ -124,6 +127,8 @@ class MainActivity : ComponentActivity() {
                     3 -> AlarmsScreen(onThreats = { tab = 4 })
                     4 -> ThreatsScreen()
                     5 -> Settings()
+                    6 -> StatsScreen()
+                    7 -> BagScreen()
                     else -> Info()
                 }
             }
@@ -223,6 +228,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (s != null && groups.isNotEmpty()) OutlinedButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, shareText(this@MainActivity, store, s, groups, now.toLocalDate()))
+                    startActivity(Intent.createChooser(send, "Поділитися графіком"))
+                }, modifier = Modifier.fillMaxWidth()) { Text("Поділитися графіком на сьогодні") }
                 if (s != null) {
                     val updated = s.sourceUpdated.atZone(KYIV)
                     Text(stringResource(R.string.source_time, fullDay(updated.toLocalDate()) + " " + hhmm(updated)),
@@ -243,6 +253,9 @@ class MainActivity : ComponentActivity() {
         var voice by remember { mutableStateOf(store.voice) }
         var voiceOn by remember { mutableStateOf(store.voiceOn) }
         var voiceFailed by remember { mutableStateOf(false) }
+        var remindMinutes by remember { mutableIntStateOf(store.remindMinutes) }
+        var changes by remember { mutableStateOf(store.notifyChanges) }
+        var quiet by remember { mutableStateOf(store.quiet) }
 
         // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
         fun test(phrase: String) {
@@ -265,6 +278,17 @@ class MainActivity : ComponentActivity() {
                 store.notify = it
                 lifecycleScope.launch { tick(applicationContext) }
             }
+            if (notify) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 60).forEach { m ->
+                    FilterChip(selected = remindMinutes == m, onClick = {
+                        remindMinutes = m
+                        store.remindMinutes = m
+                        lifecycleScope.launch { tick(applicationContext) }
+                    }, label = { Text("за $m хв") })
+                }
+            }
+            Option(R.string.notify_changes, changes) { changes = it; store.notifyChanges = it }
+            Option(R.string.quiet_hours, quiet) { quiet = it; store.quiet = it }
             Option(R.string.voice, voice) {
                 voice = it
                 store.voice = it
@@ -278,6 +302,7 @@ class MainActivity : ComponentActivity() {
                 if (it) test(PHRASE_ON)
             }
             if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
+            BackgroundSetup()
         }
     }
 
@@ -289,7 +314,34 @@ class MainActivity : ComponentActivity() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.group, group), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    val own = remember { Store(this@MainActivity) }
+                    var title by remember { mutableStateOf(own.title(this@MainActivity, group)) }
+                    var editing by remember { mutableStateOf(false) }
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { editing = true }, modifier = Modifier.size(32.dp)) {
+                        Icon(painterResource(R.drawable.ic_edit), "Назвати", tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    if (editing) {
+                        var typed by remember { mutableStateOf(own.name(group)) }
+                        AlertDialog(
+                            onDismissRequest = { editing = false },
+                            title = { Text(stringResource(R.string.group, group)) },
+                            text = {
+                                OutlinedTextField(typed, { typed = it.take(14) }, singleLine = true,
+                                    label = { Text("Назва: Дім, Робота…") })
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    own.setName(group, typed)
+                                    title = own.title(this@MainActivity, group)
+                                    editing = false
+                                    lifecycleScope.launch { tick(applicationContext) }
+                                }) { Text("Зберегти") }
+                            },
+                            dismissButton = { TextButton(onClick = { editing = false }) { Text("Скасувати") } }
+                        )
+                    }
                     IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove), tint = MaterialTheme.colorScheme.primary)
                     }

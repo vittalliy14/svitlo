@@ -92,7 +92,8 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                 if (icon != null) Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(20.dp))
                 Text(" " + st.title, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
                     style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
-                Text(if (wide) ctx.getString(R.string.group, group) else group, style = bold)
+                val own = Store(ctx).name(group)
+                Text(own.ifEmpty { if (wide) ctx.getString(R.string.group, group) else group }, style = bold, maxLines = 1)
             }
             // Countdown, chart and outage list are one native layout.
             AndroidRemoteViews(details(ctx, s, group, now, st), GlanceModifier.fillMaxWidth())

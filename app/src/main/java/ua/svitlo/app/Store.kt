@@ -44,6 +44,25 @@ class Store(context: Context) {
     var notify: Boolean
         get() = prefs.getBoolean("notify", true)
         set(v) = prefs.edit().putBoolean("notify", v).apply()
+    /** How long before a switch the reminder comes. */
+    var remindMinutes: Int
+        get() = prefs.getInt("remind_minutes", 30)
+        set(v) = prefs.edit().putInt("remind_minutes", v).apply()
+    /** Tell about a changed schedule. */
+    var notifyChanges: Boolean
+        get() = prefs.getBoolean("notify_changes", true)
+        set(v) = prefs.edit().putBoolean("notify_changes", v).apply()
+    /** No voice and no sound from 23:00 to 07:00. */
+    var quiet: Boolean
+        get() = prefs.getBoolean("quiet", false)
+        set(v) = prefs.edit().putBoolean("quiet", v).apply()
+    /** The person's own name for a group, such as "Дім". */
+    fun name(group: String): String = prefs.getString("name $source $group", "").orEmpty()
+    fun setName(group: String, name: String) = prefs.edit().putString("name $source $group", name.trim()).apply()
+    fun title(ctx: Context, group: String): String {
+        val number = ctx.getString(R.string.group, group)
+        return name(group).let { if (it.isEmpty()) number else "$it · $number" }
+    }
     /** Spoken message when the power goes off. */
     var voice: Boolean
         get() = prefs.getBoolean("voice", false)

@@ -1,8 +1,6 @@
 package ua.svitlo.app
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -33,17 +31,18 @@ suspend fun tick(ctx: Context) {
     val s = store.load() ?: return
     val groups = store.groups.ifEmpty { return }
     val now = ZonedDateTime.now(KYIV)
+    followSchedule(ctx, store, s, groups, now)
     var wake = now.withMinute(if (now.minute < 30) 0 else 30).withSecond(5).plusMinutes(30)
     for (group in groups) {
         val (at, to) = s.nextChange(group, now) ?: continue
-        val remindAt = at.minusMinutes(30)
+        val remindAt = at.minusMinutes(store.remindMinutes.toLong())
         if (remindAt.isAfter(now)) {
             if (remindAt.isBefore(wake)) wake = remindAt
         } else if (store.notify && to != Power.UNKNOWN) {
             val id = "${at.toEpochSecond()} $to"
             val key = "notified ${store.source} $group"
             if (store.prefs.getString(key, "") != id) {
-                remind(ctx, group, at, to)
+                remind(ctx, store, group, at, to)
                 store.prefs.edit().putString(key, id).apply()
             }
         }
@@ -60,7 +59,10 @@ suspend fun tick(ctx: Context) {
         PHRASE_OFF.takeIf { store.voice && switched(store, s, groups, spoken, on = false) },
         PHRASE_ON.takeIf { store.voiceOn && switched(store, s, groups, spoken, on = true) }
     )
-    if (phrases.isNotEmpty()) speak(ctx, phrases.joinToString(". "))
+    if (phrases.isEmpty()) return
+    // At night the words are only written down, without sound.
+    if (store.quiet && isQuietHour(spoken.hour)) notice(ctx, 7001, ctx.getString(R.string.app_name), phrases.joinToString(". "), silent = true)
+    else speak(ctx, phrases.joinToString(". "))
 }
 
 private fun canBeExact(alarms: AlarmManager) = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
@@ -78,16 +80,13 @@ private suspend fun scheduleMinute(ctx: Context) {
     else alarms.set(AlarmManager.RTC, next, pi)
 }
 
-private fun remind(ctx: Context, group: String, at: ZonedDateTime, to: Power) {
-    val nm = ctx.getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel("power", ctx.getString(R.string.app_name), NotificationManager.IMPORTANCE_DEFAULT))
-    val text = ctx.getString(
+private fun remind(ctx: Context, store: Store, group: String, at: ZonedDateTime, to: Power) {
+    var text = ctx.getString(
         when (to) { Power.ON -> R.string.next_on; Power.OFF -> R.string.next_off; else -> R.string.next_maybe }, hhmm(at)
     )
-    val n = android.app.Notification.Builder(ctx, "power")
-        .setSmallIcon(R.drawable.ic_bolt).setContentTitle(ctx.getString(R.string.group, group))
-        .setContentText(text).setAutoCancel(true).build()
-    runCatching { nm.notify(group.hashCode(), n) }
+    if (to == Power.OFF) text += "\nЗарядіть: телефон, павербанк, ліхтарик, ноутбук."
+    val silent = store.quiet && isQuietHour(ZonedDateTime.now(KYIV).hour)
+    notice(ctx, group.hashCode(), store.title(ctx, group), text, silent)
 }
 
 class TickReceiver : BroadcastReceiver() {

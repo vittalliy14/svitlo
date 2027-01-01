@@ -16,7 +16,7 @@
     <string name="today">Сьогодні</string>
     <string name="tomorrow">Завтра</string>
     <string name="source_time">Джерело оновлено %1$s</string>
-    <string name="remind">Нагадувати за 30 хвилин</string>
+    <string name="remind">Нагадувати заздалегідь</string>
     <string name="refresh">Оновити</string>
     <string name="home">Головна</string>
     <string name="info">Інформація</string>
@@ -28,6 +28,10 @@
     <string name="developer">Розробник: %1$s</string>
     <string name="about">Графіки відключень за областями.\nІнформація про погоду відповідно до обраної області.\nКарти повітряних тривог України.\nОпис повітряних загроз та рекомендації щодо дій під час повітряної загрози.</string>
     <string name="menu">Меню</string>
+    <string name="notify_changes">Повідомляти про зміну графіка</string>
+    <string name="quiet_hours">Тихі години з 23:00 до 07:00 (без голосу і звуку)</string>
+    <string name="stats">Статистика</string>
+    <string name="bag">Тривожна валіза</string>
     <string name="settings">Налаштування</string>
     <string name="voice_on">Голосове сповіщення про увімкнення</string>
     <string name="developer_link">Про застосунок</string>
