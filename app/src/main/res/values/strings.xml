@@ -120,7 +120,7 @@
     <string name="map_updated">Оновлено о %1$s</string>
     <string name="map_official">Офіційна карта</string>
     <string name="map_simple">Коротка карта</string>
-    <string name="map_neptun">Нептун</string>
+    <string name="map_neptun">Карта Нептун</string>
     <string name="map_browser">У браузері</string>
     <string name="map_loading">Завантаження карти…</string>
 </resources>
