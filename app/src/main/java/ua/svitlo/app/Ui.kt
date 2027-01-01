@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -50,6 +51,7 @@ fun chart(slots: List<Power>, marker: Int, textColor: Int): Bitmap {
 }
 
 fun hhmm(t: ZonedDateTime): String = t.format(DateTimeFormatter.ofPattern("HH:mm"))
+fun day(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern("dd.MM"))
 fun stamp(t: Instant): String = t.atZone(KYIV).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 /** [what] is the next switch without the countdown, [until] is when it happens. */
@@ -78,5 +80,5 @@ fun status(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime = Zoned
         }, hhmm(at)
     )
     val m = Duration.between(now, at).toMinutes() + 1
-    return Status(power, title, what + " · " + ctx.getString(R.string.left, m / 60, m % 60), what, at)
+    return Status(power, title, what + " " + day(at.toLocalDate()) + " · " + ctx.getString(R.string.left, m / 60, m % 60), what, at)
 }

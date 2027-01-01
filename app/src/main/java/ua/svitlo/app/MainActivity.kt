@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (todayOpen) Day(s, group, today)
                     if (expanded) {
-                        Text(stringResource(R.string.tomorrow), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.tomorrow) + " (" + day(today.plusDays(1)) + ")", style = MaterialTheme.typography.titleSmall)
                         val tomorrow = s.slots(group, today.plusDays(1))
                         if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null, false)
                         Day(s, group, today.plusDays(1))
