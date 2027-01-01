@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
         val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
         val nowText = now?.let { getString(R.string.now, hhmm(it)) }
         val emergencyText = if (emergency) "⚠ " + getString(R.string.emergency_short) else null
-        Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(76.dp)) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
             val native = drawContext.canvas.nativeCanvas
             val step = size.width / slots.size
@@ -206,19 +206,26 @@ class MainActivity : ComponentActivity() {
                 drawRect(Color(color(p)), Offset(i * step, top), Size(step + 1f, barHeight))
             }
 
-            // Labels go to the first of three rows where they do not overlap.
-            val rowEnd = FloatArray(3) { -1000f }
+            // All switch times stay on one line: neighbours are pushed apart, and the font shrinks if needed.
             val switches = listOf(0) + (1 until slots.size).filter { slots[it] != slots[it - 1] } + slots.size
-            for (i in switches) {
-                val label = slotTime(i)
-                val w = paint.measureText(label)
-                val x = i * step
-                val start = left(x, w)
-                val row = rowEnd.indices.firstOrNull { start > rowEnd[it] + 6.dp.toPx() } ?: 2
-                rowEnd[row] = start + w
-                val y = bottom + 16.dp.toPx() * (row + 1)
-                drawLine(Color(textColor), Offset(x, bottom), Offset(x, bottom + 4.dp.toPx()), 1.dp.toPx())
-                native.drawText(label, start, y, paint)
+            val labels = switches.map { slotTime(it) }
+            val gap = 4.dp.toPx()
+            val small = Paint(paint).apply { textSize = 12.sp.toPx() }
+            val total = labels.sumOf { small.measureText(it).toDouble() }.toFloat() + gap * (labels.size - 1)
+            if (total > size.width) small.textSize *= size.width / total
+            val widths = labels.map { small.measureText(it) }
+            val starts = FloatArray(labels.size) { left(switches[it] * step, widths[it]) }
+            for (n in 1 until starts.size) starts[n] = maxOf(starts[n], starts[n - 1] + widths[n - 1] + gap)
+            var limit = size.width
+            for (n in starts.indices.reversed()) {
+                starts[n] = minOf(starts[n], limit - widths[n])
+                limit = starts[n] - gap
+            }
+            labels.forEachIndexed { n, label ->
+                // A slanted tick links a moved label to its place on the bar.
+                drawLine(Color(textColor), Offset(switches[n] * step, bottom),
+                    Offset(starts[n] + widths[n] / 2, bottom + 6.dp.toPx()), 1.dp.toPx())
+                native.drawText(label, starts[n], bottom + 19.dp.toPx(), small)
             }
 
             if (now != null && nowText != null) {
