@@ -43,8 +43,8 @@ fun AlarmsScreen() {
                 FilterChip(
                     selected = tab == i,
                     onClick = { tab = i; prefs.edit().putInt("map_tab", i).apply() },
-                    label = { Text(stringResource(label), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.weight(if (i == 0) 0.8f else 1f)
+                    label = { Text(stringResource(label), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
