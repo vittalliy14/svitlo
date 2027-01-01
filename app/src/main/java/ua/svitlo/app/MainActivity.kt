@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                 when (tab) {
                     0 -> Home()
                     2 -> WeatherScreen(Store(this@MainActivity).region)
-                    3 -> AlarmsScreen()
+                    3 -> AlarmsScreen(onThreats = { tab = 4 })
                     4 -> ThreatsScreen()
                     else -> Info()
                 }

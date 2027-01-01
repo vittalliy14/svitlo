@@ -52,7 +52,7 @@ private fun fill(name: String, alarm: Boolean?): Color = when {
 }
 
 @Composable
-fun AlarmMapScreen() {
+fun AlarmMapScreen(onThreats: () -> Unit) {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val oblasts = remember { parseOblasts(ctx.assets.open("oblasts.txt").bufferedReader().readText()) }
@@ -158,8 +158,13 @@ fun AlarmMapScreen() {
         }
         Text(stringResource(R.string.map_warning), style = MaterialTheme.typography.bodySmall)
         Text("ubilling.net.ua · Natural Earth", style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.refresh))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { attempt++ }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.refresh))
+            }
+            OutlinedButton(onClick = onThreats, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.threats))
+            }
         }
     }
 }

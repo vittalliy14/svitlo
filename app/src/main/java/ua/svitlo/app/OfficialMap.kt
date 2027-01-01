@@ -34,7 +34,7 @@ private val OFFICIAL = Site("https://map.ukrainealarm.com/", "map_cookies")
 
 /** The "Карта тривог" screen: Neptun, the official map, or the short one drawn by the app. */
 @Composable
-fun AlarmsScreen() {
+fun AlarmsScreen(onThreats: () -> Unit) {
     val prefs = Store(LocalContext.current).prefs
     var tab by remember { mutableIntStateOf(prefs.getInt("map_tab", 0)) }
     Column(Modifier.fillMaxSize()) {
@@ -51,9 +51,9 @@ fun AlarmsScreen() {
         // Each site gets its own view.
         key(tab) {
             when (tab) {
-                0 -> SiteMap(NEPTUN)
-                1 -> SiteMap(OFFICIAL)
-                else -> AlarmMapScreen()
+                0 -> SiteMap(NEPTUN, onThreats)
+                1 -> SiteMap(OFFICIAL, onThreats)
+                else -> AlarmMapScreen(onThreats)
             }
         }
     }
@@ -92,7 +92,7 @@ private fun openOutside(ctx: Context, url: Uri) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun SiteMap(site: Site) {
+private fun SiteMap(site: Site, onThreats: () -> Unit) {
     val ctx = LocalContext.current
     var view by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -182,8 +182,8 @@ private fun SiteMap(site: Site) {
             OutlinedButton(onClick = { view?.loadUrl(site.url) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.refresh))
             }
-            OutlinedButton(onClick = { openOutside(ctx, Uri.parse(site.url)) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.map_browser))
+            OutlinedButton(onClick = onThreats, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.threats))
             }
         }
     }
