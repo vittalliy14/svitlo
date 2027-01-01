@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
-        ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+        ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = tab != 3 || drawer.isOpen, drawerContent = {
             ModalDrawerSheet {
                 Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same picture as the app icon on the phone's screen.
@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 when (tab) {
                     0 -> Home()
                     2 -> WeatherScreen(Store(this@MainActivity).region)
-                    3 -> AlarmMapScreen()
+                    3 -> AlarmsScreen()
                     else -> Info()
                 }
             }
