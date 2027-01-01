@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Свет</string>
+    <string name="choose_group">Выберите очередь</string>
+    <string name="group">Очередь %1$s</string>
+    <string name="on">Свет есть</string>
+    <string name="off">Света нет</string>
+    <string name="maybe">Возможно отключение</string>
+    <string name="unknown">Нет данных</string>
+    <string name="next_on">Включат в %1$s</string>
+    <string name="next_off">Выключат в %1$s</string>
+    <string name="next_maybe">С %1$s возможно отключение</string>
+    <string name="next_unknown">График известен только до %1$s</string>
+    <string name="left">через %1$d ч %2$d мин</string>
+    <string name="emergency">Аварийные отключения: график может не действовать</string>
+    <string name="stale">Данные могли устареть</string>
+    <string name="today">Сегодня</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="source_time">Источник обновлён %1$s</string>
+    <string name="remind">Напоминать за 30 минут</string>
+    <string name="refresh">Обновить</string>
+    <string name="home">Главная</string>
+    <string name="info">Информация</string>
+    <string name="add_group">+ Добавить или убрать очередь</string>
+    <string name="remove">Убрать</string>
+    <string name="details">Подробнее</string>
+    <string name="hide">Свернуть</string>
+    <string name="no_groups">Добавьте одну или несколько очередей</string>
+    <string name="version">Версия: %1$s</string>
+    <string name="developer">Разработчик: %1$s</string>
+    <string name="about">Графики отключений для Днепропетровской области. Неофициальное приложение, не связано с ДТЭК. Данные: проект outage-data-ua. График не подтверждает фактическое наличие света.</string>
+    <string name="menu">Меню</string>
+</resources>

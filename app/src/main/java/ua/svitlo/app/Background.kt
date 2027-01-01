@@ -1,0 +1,86 @@
+package ua.svitlo.app
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.appwidget.updateAll
+import androidx.work.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.ZonedDateTime
+import java.util.concurrent.TimeUnit
+
+val REDRAW = longPreferencesKey("redraw")
+
+/** Update widget, send a due reminder, set the next wake-up. */
+suspend fun tick(ctx: Context) {
+    GlanceAppWidgetManager(ctx).getGlanceIds(SvitloWidget::class.java).forEach { id ->
+        updateAppWidgetState(ctx, id) { it[REDRAW] = System.currentTimeMillis() }
+    }
+    SvitloWidget().updateAll(ctx)
+    val store = Store(ctx)
+    val s = store.load() ?: return
+    val groups = store.groups.ifEmpty { return }
+    val now = ZonedDateTime.now(KYIV)
+    var wake = now.withMinute(if (now.minute < 30) 0 else 30).withSecond(5).plusMinutes(30)
+    for (group in groups) {
+        val (at, to) = s.nextChange(group, now) ?: continue
+        val remindAt = at.minusMinutes(30)
+        if (remindAt.isAfter(now)) {
+            if (remindAt.isBefore(wake)) wake = remindAt
+        } else if (store.notify && to != Power.UNKNOWN) {
+            val id = "${at.toEpochSecond()} $to"
+            if (store.prefs.getString("notified $group", "") != id) {
+                remind(ctx, group, at, to)
+                store.prefs.edit().putString("notified $group", id).apply()
+            }
+        }
+    }
+    val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, TickReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+    ctx.getSystemService(AlarmManager::class.java)
+        .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wake.toInstant().toEpochMilli(), pi)
+}
+
+private fun remind(ctx: Context, group: String, at: ZonedDateTime, to: Power) {
+    val nm = ctx.getSystemService(NotificationManager::class.java)
+    nm.createNotificationChannel(NotificationChannel("power", ctx.getString(R.string.app_name), NotificationManager.IMPORTANCE_DEFAULT))
+    val text = ctx.getString(
+        when (to) { Power.ON -> R.string.next_on; Power.OFF -> R.string.next_off; else -> R.string.next_maybe }, hhmm(at)
+    )
+    val n = android.app.Notification.Builder(ctx, "power")
+        .setSmallIcon(R.drawable.ic_bolt).setContentTitle(ctx.getString(R.string.group, group))
+        .setContentText(text).setAutoCancel(true).build()
+    runCatching { nm.notify(group.hashCode(), n) }
+}
+
+class TickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val result = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try { tick(context.applicationContext) } finally { result.finish() }
+        }
+    }
+}
+
+class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        withContext(Dispatchers.IO) { Store(applicationContext).refresh() }
+        tick(applicationContext)
+        return Result.success()
+    }
+    companion object {
+        fun schedule(ctx: Context) {
+            val request = PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("refresh", ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+    }
+}

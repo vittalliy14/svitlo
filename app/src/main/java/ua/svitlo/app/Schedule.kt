@@ -1,0 +1,75 @@
+package ua.svitlo.app
+
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+enum class Power { ON, OFF, MAYBE, UNKNOWN }
+
+val KYIV: ZoneId = runCatching { ZoneId.of("Europe/Kyiv") }.getOrElse { ZoneId.of("Europe/Kiev") }
+
+/** days: date -> group -> 48 half-hour slots */
+data class Schedule(
+    val days: Map<LocalDate, Map<String, List<Power>>>,
+    val sourceUpdated: Instant,
+    val emergency: Boolean,
+    val notice: String?
+) {
+    fun groups(): List<String> = days.values.flatMap { it.keys }.distinct()
+        .sortedWith(compareBy({ it.substringBefore('.').toInt() }, { it.substringAfter('.').toInt() }))
+
+    fun slots(group: String, date: LocalDate): List<Power> =
+        days[date]?.get(group) ?: List(48) { Power.UNKNOWN }
+
+    fun at(group: String, t: LocalDateTime): Power =
+        slots(group, t.toLocalDate())[t.hour * 2 + t.minute / 30]
+
+    /** First moment after [now] when the state differs; null if not within 48 hours. */
+    fun nextChange(group: String, now: ZonedDateTime): Pair<ZonedDateTime, Power>? {
+        val local = now.withZoneSameInstant(KYIV).toLocalDateTime()
+        val current = at(group, local)
+        var t = local.withMinute(if (local.minute < 30) 0 else 30).withSecond(0).withNano(0)
+        repeat(96) {
+            t = t.plusMinutes(30)
+            val p = at(group, t)
+            if (p != current) return t.atZone(KYIV) to p
+        }
+        return null
+    }
+
+    companion object {
+        private fun halves(code: String): Pair<Power, Power> = when (code) {
+            "yes" -> Power.ON to Power.ON
+            "no" -> Power.OFF to Power.OFF
+            "first" -> Power.OFF to Power.ON
+            "second" -> Power.ON to Power.OFF
+            "maybe" -> Power.MAYBE to Power.MAYBE
+            "mfirst" -> Power.MAYBE to Power.ON
+            "msecond" -> Power.ON to Power.MAYBE
+            else -> Power.UNKNOWN to Power.UNKNOWN
+        }
+
+        fun parse(json: String): Schedule {
+            val root = JSONObject(json)
+            val data = root.getJSONObject("fact").getJSONObject("data")
+            val days = data.keys().asSequence().associate { stamp ->
+                val date = Instant.ofEpochSecond(stamp.toLong()).atZone(KYIV).toLocalDate()
+                val groups = data.getJSONObject(stamp)
+                date to groups.keys().asSequence().associate { key ->
+                    val hours = groups.getJSONObject(key)
+                    key.removePrefix("GPV") to (1..24).flatMap { h -> halves(hours.optString("$h")).toList() }
+                }
+            }
+            require(days.values.any { it.isNotEmpty() }) { "empty schedule" }
+            return Schedule(
+                days,
+                Instant.parse(root.getString("lastUpdated")),
+                root.optJSONObject("meta")?.optBoolean("emergency") == true,
+                root.optJSONObject("attention")?.optString("text")?.takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+    }
+}

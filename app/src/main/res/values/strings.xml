@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Світло</string>
+    <string name="choose_group">Оберіть чергу</string>
+    <string name="group">Черга %1$s</string>
+    <string name="on">Світло є</string>
+    <string name="off">Світла немає</string>
+    <string name="maybe">Можливе відключення</string>
+    <string name="unknown">Немає даних</string>
+    <string name="next_on">Увімкнуть о %1$s</string>
+    <string name="next_off">Вимкнуть о %1$s</string>
+    <string name="next_maybe">З %1$s можливе відключення</string>
+    <string name="next_unknown">Графік відомий лише до %1$s</string>
+    <string name="left">через %1$d год %2$d хв</string>
+    <string name="emergency">Аварійні відключення: графік може не діяти</string>
+    <string name="stale">Дані могли застаріти</string>
+    <string name="today">Сьогодні</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="source_time">Джерело оновлено %1$s</string>
+    <string name="remind">Нагадувати за 30 хвилин</string>
+    <string name="refresh">Оновити</string>
+    <string name="home">Головна</string>
+    <string name="info">Інформація</string>
+    <string name="add_group">+ Додати або прибрати чергу</string>
+    <string name="remove">Прибрати</string>
+    <string name="details">Докладно</string>
+    <string name="hide">Згорнути</string>
+    <string name="no_groups">Додайте одну або кілька черг</string>
+    <string name="version">Версія: %1$s</string>
+    <string name="developer">Розробник: %1$s</string>
+    <string name="about">Графіки відключень для Дніпропетровської області. Неофіційний застосунок, не пов’язаний з ДТЕК. Дані: проєкт outage-data-ua. Графік не підтверджує фактичну наявність світла.</string>
+    <string name="menu">Меню</string>
+</resources>
