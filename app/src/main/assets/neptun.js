@@ -47,7 +47,8 @@
 
   function tvItem() {
     var all = document.body.querySelectorAll('button,a,span,div,li,p');
-    for (var i = 0; i < all.length; i++) {
+    // From the end: the innermost element with the caption, so that the click reaches its handler.
+    for (var i = all.length - 1; i >= 0; i--) {
       if (all[i].textContent.trim() === 'Режим ТВ' && visible(all[i])) return all[i];
     }
     return null;
