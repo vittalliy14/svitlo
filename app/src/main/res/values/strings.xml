@@ -40,4 +40,8 @@
     <string name="minutes">%1$d хв</string>
     <string name="emergency_short">Аварійні відключення</string>
     <string name="timer_format" formatted="false">залишилось %s</string>
+    <string name="widget_total">Сьогодні без світла: %1$s</string>
+    <string name="tomorrow_unknown">Завтра: графік ще невідомий</string>
+    <string name="tomorrow_none">Завтра: відключень у графіку немає</string>
+    <string name="tomorrow_outages">Завтра: %1$s</string>
 </resources>

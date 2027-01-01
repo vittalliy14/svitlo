@@ -66,48 +66,96 @@ private fun Content(ctx: Context) {
         // A plain column: launchers refresh it more reliably than a scrolling list.
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
             groups.take(4).forEach { group ->
-                val st = status(ctx, s, group, now)
-                val tint = ColorProvider(Color(color(st.power)))
-                Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Column(
-                        GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card))
-                            .padding(horizontal = 10.dp, vertical = 6.dp).clickable(open)
-                    ) {
-                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("●", style = TextStyle(color = tint, fontSize = 14.sp))
-                            Text(" " + st.title, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
-                                style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
-                            Text(group, style = text)
-                        }
-                        if (st.until != null) {
-                            Text(st.what, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
-                            AndroidRemoteViews(countdown(ctx, st.until))
-                        }
-                        if (wide && s != null) {
-                            Spacer(GlanceModifier.height(3.dp))
-                            Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Image(
-                                    ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
-                                    contentDescription = st.title,
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = GlanceModifier.fillMaxWidth().height(if (s.emergency) 16.dp else 10.dp)
-                                )
-                                if (s.emergency) Text(
-                                    "⚠ " + ctx.getString(R.string.emergency_short), maxLines = 1,
-                                    modifier = GlanceModifier.background(Color(0xE6000000)).cornerRadius(6.dp).padding(horizontal = 6.dp),
-                                    style = TextStyle(color = ColorProvider(Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                )
-                            }
-                            val off = periods(s.slots(group, now.toLocalDate()))
-                                .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
-                            if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), maxLines = 2,
-                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
-                        }
+                // Full details fit for one or two groups; more groups get the short card.
+                GroupCard(ctx, s, group, now, wide, detailed = wide && groups.size <= 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime, wide: Boolean, detailed: Boolean) {
+    val st = status(ctx, s, group, now)
+    val tint = ColorProvider(Color(color(st.power)))
+    val main = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp)
+    val bold = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    val small = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp)
+
+    Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
+        Column(
+            GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card))
+                .padding(horizontal = 10.dp, vertical = 6.dp).clickable(actionStartActivity<MainActivity>())
+        ) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val icon = when (st.power) {
+                    Power.ON -> R.drawable.ic_light_on
+                    Power.OFF -> R.drawable.ic_light_off
+                    else -> null
+                }
+                if (icon != null) Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(20.dp))
+                Text(" " + st.title, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                    style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
+                Text(if (wide) ctx.getString(R.string.group, group) else group, style = bold)
+            }
+            if (st.until != null) {
+                Column(GlanceModifier.fillMaxWidth()) {
+                    Text(st.what, maxLines = 1, style = main)
+                    AndroidRemoteViews(countdown(ctx, st.until))
+                }
+            }
+            if (wide && s != null) {
+                val slots = s.slots(group, now.toLocalDate())
+                Column(GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
+                    Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Image(
+                            ImageProvider(bar(slots, now.hour * 2 + now.minute / 30)),
+                            contentDescription = st.title,
+                            contentScale = ContentScale.FillBounds,
+                            modifier = GlanceModifier.fillMaxWidth().height(if (s.emergency) 16.dp else 12.dp)
+                        )
+                        if (s.emergency) Text(
+                            "⚠ " + ctx.getString(R.string.emergency_short), maxLines = 1,
+                            modifier = GlanceModifier.background(Color(0xE6000000)).cornerRadius(6.dp).padding(horizontal = 6.dp),
+                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        )
                     }
+                    if (detailed) HourScale(small)
+                }
+                val list = periods(slots)
+                val times = list.joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
+                if (times.isNotEmpty()) Text(ctx.getString(R.string.outages, times), maxLines = 2, style = main)
+                if (detailed) {
+                    val minutes = list.filter { it.power == Power.OFF }.sumOf { (it.to - it.from) * 30 }
+                    if (slots.any { it != Power.UNKNOWN }) {
+                        Text(ctx.getString(R.string.widget_total, hoursText(ctx, minutes)), maxLines = 1, style = small)
+                    }
+                    Text(tomorrowText(ctx, s.slots(group, now.toLocalDate().plusDays(1))), maxLines = 2, style = small)
                 }
             }
         }
     }
+}
+
+/** 00, 06, 12, 18, 24 under the bar, each at its own place. */
+@Composable
+private fun HourScale(style: TextStyle) {
+    Row(GlanceModifier.fillMaxWidth()) {
+        listOf("00", "06", "12", "18").forEach { Text(it, style = style, modifier = GlanceModifier.defaultWeight()) }
+        Text("24", style = style)
+    }
+}
+
+private fun hoursText(ctx: Context, minutes: Int): String = when {
+    minutes == 0 -> ctx.getString(R.string.hours, 0)
+    minutes % 60 == 0 -> ctx.getString(R.string.hours, minutes / 60)
+    minutes < 60 -> ctx.getString(R.string.minutes, minutes)
+    else -> ctx.getString(R.string.hours, minutes / 60) + " " + ctx.getString(R.string.minutes, minutes % 60)
+}
+
+private fun tomorrowText(ctx: Context, slots: List<Power>): String {
+    if (slots.all { it == Power.UNKNOWN }) return ctx.getString(R.string.tomorrow_unknown)
+    val times = periods(slots).joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
+    return if (times.isEmpty()) ctx.getString(R.string.tomorrow_none) else ctx.getString(R.string.tomorrow_outages, times)
 }
 
 /** The system itself counts this down every second, even while the app is not running. */
