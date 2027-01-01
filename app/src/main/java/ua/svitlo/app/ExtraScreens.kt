@@ -8,12 +8,16 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -78,9 +82,13 @@ fun BagScreen() {
     val ctx = LocalContext.current
     val store = remember { Store(ctx) }
     var done by remember { mutableStateOf(store.prefs.getStringSet("bag", emptySet()).orEmpty().toSet()) }
+    fun save(items: Set<String>) {
+        done = items
+        store.prefs.edit().putStringSet("bag", items).apply()
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text("Екстрені виклики", style = MaterialTheme.typography.titleMedium)
         listOf(
@@ -97,15 +105,31 @@ fun BagScreen() {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text("Тривожна валіза: зібрано ${done.count { it in BAG }} з ${BAG.size}", style = MaterialTheme.typography.titleMedium)
-        BAG.forEach { item ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(item in done, onCheckedChange = {
-                    done = if (it) done + item else done - item
-                    store.prefs.edit().putStringSet("bag", done).apply()
-                })
-                Text(item)
+        val packed = done.count { it in BAG }
+        Text("Тривожна валіза: зібрано $packed з ${BAG.size}", style = MaterialTheme.typography.titleMedium)
+        // An empty strip that fills with green as the boxes are ticked.
+        Box(
+            Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Box(Modifier.fillMaxWidth(packed / BAG.size.toFloat()).fillMaxHeight().background(Color(0xFF2E9E4F)))
+        }
+        OutlinedButton(onClick = { save(emptySet()) }, enabled = packed > 0, modifier = Modifier.fillMaxWidth()) {
+            Text("Зняти всі прапорці")
+        }
+        // Without its own gaps the list stays compact; a tap anywhere on a line ticks it.
+        Column {
+            BAG.forEach { item ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .toggleable(item in done, role = Role.Checkbox) { save(if (it) done + item else done - item) }
+                        .padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(item in done, onCheckedChange = null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(item)
+                }
             }
         }
     }
