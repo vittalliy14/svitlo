@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -17,19 +16,36 @@ fun color(p: Power): Int = when (p) {
     Power.UNKNOWN -> 0xFF8A8A8A.toInt()
 }
 
-fun bar(slots: List<Power>, marker: Int?): Bitmap {
-    val bmp = Bitmap.createBitmap(480, 32, Bitmap.Config.ARGB_8888)
+/** Widget chart: the day bar and, on one line under it, the time of every switch. */
+fun chart(slots: List<Power>, marker: Int, textColor: Int): Bitmap {
+    val width = 900f
+    val bmp = Bitmap.createBitmap(900, 80, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
-    val paint = Paint()
-    c.clipPath(Path().apply { addRoundRect(0f, 6f, 480f, 26f, 10f, 10f, Path.Direction.CW) })
+    val step = width / slots.size
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     slots.forEachIndexed { i, p ->
-        paint.color = color(p)
-        c.drawRect(i * 10f, 6f, i * 10f + 10f, 26f, paint)
+        fill.color = color(p)
+        c.drawRect(i * step, 0f, (i + 1) * step, 40f, fill)
     }
-    if (marker != null) {
-        paint.color = 0xFF2962FF.toInt()
-        c.drawRect(marker * 10f + 2f, 6f, marker * 10f + 8f, 26f, paint)
+    fill.color = 0xFF2962FF.toInt()
+    val x = (marker + 0.5f) * step
+    c.drawRect(x - 4f, 0f, x + 4f, 40f, fill)
+
+    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 30f }
+    val switches = listOf(0) + (1 until slots.size).filter { slots[it] != slots[it - 1] } + slots.size
+    val labels = switches.map { slotTime(it) }
+    val gap = 10f
+    val total = labels.sumOf { text.measureText(it).toDouble() }.toFloat() + gap * (labels.size - 1)
+    if (total > width) text.textSize *= width / total
+    val widths = labels.map { text.measureText(it) }
+    val starts = FloatArray(labels.size) { (switches[it] * step - widths[it] / 2).coerceIn(0f, width - widths[it]) }
+    for (n in 1 until starts.size) starts[n] = maxOf(starts[n], starts[n - 1] + widths[n - 1] + gap)
+    var limit = width
+    for (n in starts.indices.reversed()) {
+        starts[n] = minOf(starts[n], limit - widths[n])
+        limit = starts[n] - gap
     }
+    labels.forEachIndexed { n, label -> c.drawText(label, starts[n], 74f, text) }
     return bmp
 }
 

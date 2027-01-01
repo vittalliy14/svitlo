@@ -17,8 +17,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -65,9 +63,9 @@ private fun Content(ctx: Context) {
         if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
         if (s != null && store.stale) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
         if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
-        // A widget cannot grow by itself, so groups that do not fit are reached by scrolling.
-        LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            items(groups) { group -> GroupCard(ctx, s, group, now, wide) }
+        // A plain column: the chart pictures show reliably in it.
+        Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+            groups.take(10).forEach { group -> GroupCard(ctx, s, group, now, wide) }
         }
     }
 }
@@ -96,15 +94,15 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                 Text(if (wide) ctx.getString(R.string.group, group) else group, style = bold)
             }
             if (st.until != null) AndroidRemoteViews(countdown(ctx, st), GlanceModifier.fillMaxWidth())
-            if (wide && s != null) {
+            if (s != null) {
                 val slots = s.slots(group, now.toLocalDate())
                 Column(GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
                     Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Image(
-                            ImageProvider(bar(slots, now.hour * 2 + now.minute / 30)),
+                            ImageProvider(chart(slots, now.hour * 2 + now.minute / 30, ctx.getColor(R.color.widget_text))),
                             contentDescription = st.title,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = GlanceModifier.fillMaxWidth().height(if (s.emergency) 16.dp else 12.dp)
+                            contentScale = ContentScale.Fit,
+                            modifier = GlanceModifier.fillMaxWidth().height(28.dp)
                         )
                         if (s.emergency) Text(
                             "⚠ " + ctx.getString(R.string.emergency_short), maxLines = 1,
