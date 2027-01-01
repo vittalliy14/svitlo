@@ -38,4 +38,5 @@
     <string name="maybe_short">можливо, %1$s</string>
     <string name="hours">%1$d год</string>
     <string name="minutes">%1$d хв</string>
+    <string name="emergency_short">Аварійні відключення</string>
 </resources>

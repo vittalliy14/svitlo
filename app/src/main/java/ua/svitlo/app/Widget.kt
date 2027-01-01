@@ -82,12 +82,19 @@ private fun Content(ctx: Context) {
                             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
                         if (wide && s != null) {
                             Spacer(GlanceModifier.height(3.dp))
-                            Image(
-                                ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
-                                contentDescription = st.title,
-                                contentScale = ContentScale.FillBounds,
-                                modifier = GlanceModifier.fillMaxWidth().height(10.dp)
-                            )
+                            Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Image(
+                                    ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
+                                    contentDescription = st.title,
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = GlanceModifier.fillMaxWidth().height(if (s.emergency) 16.dp else 10.dp)
+                                )
+                                if (s.emergency) Text(
+                                    "⚠ " + ctx.getString(R.string.emergency_short), maxLines = 1,
+                                    modifier = GlanceModifier.background(Color(0xE6000000)).cornerRadius(6.dp).padding(horizontal = 6.dp),
+                                    style = TextStyle(color = ColorProvider(Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                )
+                            }
                             val off = periods(s.slots(group, now.toLocalDate()))
                                 .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
                             if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), maxLines = 2,

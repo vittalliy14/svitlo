@@ -3,6 +3,7 @@ package ua.svitlo.app
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import androidx.compose.ui.geometry.CornerRadius
 import android.graphics.Paint
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.toArgb
@@ -164,7 +165,7 @@ class MainActivity : ComponentActivity() {
                 if (s != null) {
                     val today = now.toLocalDate()
                     val slots = s.slots(group, today)
-                    if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now)
+                    if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now, s.emergency)
                     Text(stringResource(R.string.today), style = MaterialTheme.typography.titleSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = { todayOpen = !todayOpen }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -178,7 +179,7 @@ class MainActivity : ComponentActivity() {
                     if (expanded) {
                         Text(stringResource(R.string.tomorrow), style = MaterialTheme.typography.titleSmall)
                         val tomorrow = s.slots(group, today.plusDays(1))
-                        if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null)
+                        if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null, false)
                         Day(s, group, today.plusDays(1))
                     }
                 }
@@ -188,9 +189,10 @@ class MainActivity : ComponentActivity() {
 
     /** Day bar with the exact time written under every switch; [now] adds the current-time marker. */
     @Composable
-    private fun Timeline(slots: List<Power>, now: ZonedDateTime?) {
+    private fun Timeline(slots: List<Power>, now: ZonedDateTime?, emergency: Boolean) {
         val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
         val nowText = now?.let { getString(R.string.now, hhmm(it)) }
+        val emergencyText = if (emergency) "⚠ " + getString(R.string.emergency_short) else null
         Canvas(Modifier.fillMaxWidth().height(88.dp)) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
             val native = drawContext.canvas.nativeCanvas
@@ -223,6 +225,14 @@ class MainActivity : ComponentActivity() {
                 val x = (now.hour * 60 + now.minute) / 1440f * size.width
                 drawLine(Color(0xFF2962FF), Offset(x, top - 4.dp.toPx()), Offset(x, bottom + 2.dp.toPx()), 3.dp.toPx())
                 native.drawText(nowText, left(x, paint.measureText(nowText)), 14.dp.toPx(), paint)
+            }
+            if (emergencyText != null) {
+                val white = Paint(paint).apply { color = android.graphics.Color.WHITE; isFakeBoldText = true }
+                val w = white.measureText(emergencyText) + 16.dp.toPx()
+                val x = (size.width - w) / 2
+                drawRoundRect(Color(0xE6000000), Offset(x, top + 4.dp.toPx()), Size(w, barHeight - 8.dp.toPx()),
+                    CornerRadius(8.dp.toPx()))
+                native.drawText(emergencyText, x + 8.dp.toPx(), top + barHeight / 2 + white.textSize / 3, white)
             }
         }
     }

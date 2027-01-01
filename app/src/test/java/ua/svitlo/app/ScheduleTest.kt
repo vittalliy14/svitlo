@@ -25,6 +25,12 @@ class ScheduleTest {
         assertEquals("24:00", slotTime(48))
     }
 
+    @Test fun emergencyFlag() {
+        val text = javaClass.getResource("/sample.json")!!.readText()
+        assertFalse(s.emergency)
+        assertTrue(Schedule.parse(text.replace("\"emergency\": false", "\"emergency\": true")).emergency)
+    }
+
     @Test fun halfHour() {
         assertEquals(Power.ON, s.at("1.1", at(16, 29)))
         assertEquals(Power.OFF, s.at("1.1", at(16, 30)))
