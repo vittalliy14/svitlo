@@ -50,7 +50,7 @@ private fun Content(ctx: Context) {
 
     Column(
         GlanceModifier.fillMaxSize().appWidgetBackground().background(ImageProvider(R.drawable.widget_bg))
-            .cornerRadius(24.dp).padding(10.dp).clickable(open)
+            .cornerRadius(24.dp).padding(8.dp).clickable(open)
     ) {
         Row(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("⚡ " + ctx.getString(R.string.app_name), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
@@ -67,10 +67,10 @@ private fun Content(ctx: Context) {
             items(groups) { group ->
                 val st = status(ctx, s, group, now)
                 val tint = ColorProvider(Color(color(st.power)))
-                Column(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+                Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
                     Column(
                         GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card))
-                            .padding(10.dp).clickable(open)
+                            .padding(horizontal = 10.dp, vertical = 6.dp).clickable(open)
                     ) {
                         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("●", style = TextStyle(color = tint, fontSize = 14.sp))
@@ -81,16 +81,17 @@ private fun Content(ctx: Context) {
                         if (st.next.isNotEmpty()) Text(st.next, maxLines = if (wide) 1 else 2,
                             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
                         if (wide && s != null) {
-                            Spacer(GlanceModifier.height(6.dp))
+                            Spacer(GlanceModifier.height(3.dp))
                             Image(
                                 ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
                                 contentDescription = st.title,
                                 contentScale = ContentScale.FillBounds,
-                                modifier = GlanceModifier.fillMaxWidth().height(12.dp)
+                                modifier = GlanceModifier.fillMaxWidth().height(10.dp)
                             )
                             val off = periods(s.slots(group, now.toLocalDate()))
                                 .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
-                            if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), style = text, maxLines = 2)
+                            if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), maxLines = 2,
+                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
                         }
                     }
                 }
