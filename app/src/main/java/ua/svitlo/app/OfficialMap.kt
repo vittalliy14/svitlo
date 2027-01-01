@@ -22,24 +22,36 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-private const val OFFICIAL_MAP = "https://map.ukrainealarm.com/"
+/** A map website shown inside the app; [cookies] is where its data is kept. */
+private class Site(val url: String, val cookies: String)
 
-/** The "Карта тривог" screen: the official map, or the simple one drawn by the app. */
+private val NEPTUN = Site("https://neptun.in.ua/", "neptun_cookies")
+private val OFFICIAL = Site("https://map.ukrainealarm.com/", "map_cookies")
+
+/** The "Карта тривог" screen: Neptun, the official map, or the short one drawn by the app. */
 @Composable
 fun AlarmsScreen() {
     val prefs = Store(LocalContext.current).prefs
-    var simple by remember { mutableStateOf(prefs.getBoolean("simple_map", false)) }
+    var tab by remember { mutableIntStateOf(prefs.getInt("map_tab", 0)) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(false to R.string.map_official, true to R.string.map_simple).forEach { (value, label) ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(R.string.map_neptun, R.string.map_official, R.string.map_simple).forEachIndexed { i, label ->
                 FilterChip(
-                    selected = simple == value,
-                    onClick = { simple = value; prefs.edit().putBoolean("simple_map", value).apply() },
-                    label = { Text(stringResource(label)) }, modifier = Modifier.weight(1f)
+                    selected = tab == i,
+                    onClick = { tab = i; prefs.edit().putInt("map_tab", i).apply() },
+                    label = { Text(stringResource(label), maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.weight(if (i == 0) 0.8f else 1f)
                 )
             }
         }
-        if (simple) AlarmMapScreen() else OfficialMap()
+        // Each site gets its own view.
+        key(tab) {
+            when (tab) {
+                0 -> SiteMap(NEPTUN)
+                1 -> SiteMap(OFFICIAL)
+                else -> AlarmMapScreen()
+            }
+        }
     }
 }
 
@@ -47,18 +59,18 @@ fun AlarmsScreen() {
  * WebView writes cookies to disk with a delay and forgets the ones without an expiry date when the
  * app is closed, so the map's cookies are also kept in the app's settings.
  */
-private fun saveCookies(ctx: Context) {
+private fun saveCookies(ctx: Context, site: Site) {
     val manager = CookieManager.getInstance()
-    Store(ctx).prefs.edit().putString("map_cookies", manager.getCookie(OFFICIAL_MAP).orEmpty()).apply()
+    Store(ctx).prefs.edit().putString(site.cookies, manager.getCookie(site.url).orEmpty()).apply()
     manager.flush()
 }
 
-private fun restoreCookies(ctx: Context) {
+private fun restoreCookies(ctx: Context, site: Site) {
     val manager = CookieManager.getInstance()
-    val present = manager.getCookie(OFFICIAL_MAP).orEmpty().split("; ").map { it.substringBefore('=') }.toSet()
-    Store(ctx).prefs.getString("map_cookies", "").orEmpty().split("; ")
+    val present = manager.getCookie(site.url).orEmpty().split("; ").map { it.substringBefore('=') }.toSet()
+    Store(ctx).prefs.getString(site.cookies, "").orEmpty().split("; ")
         .filter { '=' in it && it.substringBefore('=') !in present }
-        .forEach { manager.setCookie(OFFICIAL_MAP, "$it; Path=/; Secure; Max-Age=2592000") }
+        .forEach { manager.setCookie(site.url, "$it; Path=/; Secure; Max-Age=2592000") }
 }
 
 /** Signing in with Дія and similar links must reach the app that handles them. */
@@ -76,7 +88,7 @@ private fun openOutside(ctx: Context, url: Uri) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun OfficialMap() {
+private fun SiteMap(site: Site) {
     val ctx = LocalContext.current
     var view by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -86,7 +98,7 @@ private fun OfficialMap() {
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) saveCookies(ctx)
+            if (event == Lifecycle.Event.ON_PAUSE) saveCookies(ctx, site)
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
@@ -119,25 +131,25 @@ private fun OfficialMap() {
                         }
 
                         override fun onPageFinished(view: WebView, url: String?) {
-                            saveCookies(context)
+                            saveCookies(context, site)
                         }
 
                         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                             canGoBack = view.canGoBack()
                         }
                     }
-                    restoreCookies(context)
-                    loadUrl(OFFICIAL_MAP)
+                    restoreCookies(context, site)
+                    loadUrl(site.url)
                     view = this
                 }
             },
-            onRelease = { saveCookies(it.context); it.destroy() }
+            onRelease = { saveCookies(it.context, site); it.destroy() }
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { view?.loadUrl(OFFICIAL_MAP) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { view?.loadUrl(site.url) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.refresh))
             }
-            OutlinedButton(onClick = { openOutside(ctx, Uri.parse(OFFICIAL_MAP)) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { openOutside(ctx, Uri.parse(site.url)) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.map_browser))
             }
         }

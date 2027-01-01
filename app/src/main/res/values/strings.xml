@@ -118,6 +118,7 @@
     <string name="map_active">Тривога зараз (%1$d):</string>
     <string name="map_updated">Оновлено о %1$s</string>
     <string name="map_official">Офіційна карта</string>
-    <string name="map_simple">Проста карта</string>
+    <string name="map_simple">Коротка карта</string>
+    <string name="map_neptun">Нептун</string>
     <string name="map_browser">У браузері</string>
 </resources>
