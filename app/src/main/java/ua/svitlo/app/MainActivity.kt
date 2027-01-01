@@ -101,11 +101,11 @@ class MainActivity : ComponentActivity() {
                     }
                     Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
-                    // Quick switch between the schedules and the weather.
-                    if (tab == 0 || tab == 2) {
+                    // Quick links: from Home to the alert map, from the map and the weather back Home.
+                    if (tab != 1) {
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { tab = if (tab == 0) 2 else 0 }) {
-                            Text(stringResource(if (tab == 0) R.string.weather else R.string.home),
+                        TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
+                            Text(stringResource(if (tab == 0) R.string.alarm_map else R.string.home),
                                 style = MaterialTheme.typography.titleMedium)
                         }
                     }
