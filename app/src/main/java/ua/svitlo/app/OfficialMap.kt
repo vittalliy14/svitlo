@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 /** [script] is a file in assets that is run on the loaded page. */
 private class Site(val url: String, val cookies: String, val script: String? = null)
 
-private val NEPTUN = Site("https://neptun.in.ua/", "neptun_cookies", "neptun_hide.js")
+private val NEPTUN = Site("https://neptun.in.ua/", "neptun_cookies", "neptun.js")
 private val OFFICIAL = Site("https://map.ukrainealarm.com/", "map_cookies")
 
 /** The "Карта тривог" screen: Neptun, the official map, or the short one drawn by the app. */
