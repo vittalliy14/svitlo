@@ -26,7 +26,7 @@
     <string name="no_groups">Додайте одну або кілька черг</string>
     <string name="version">Версія: %1$s</string>
     <string name="developer">Розробник: %1$s</string>
-    <string name="about">Графіки відключень для Дніпропетровської області. Неофіційний застосунок, не пов’язаний з ДТЕК. Дані: проєкт outage-data-ua. Графік не підтверджує фактичну наявність світла.</string>
+    <string name="about">Графіки відключень за областями. Неофіційний застосунок, не пов’язаний з енергокомпаніями. Дані: проєкт outage-data-ua. Графік не підтверджує фактичну наявність світла.</string>
     <string name="menu">Меню</string>
     <string name="now">Зараз %1$s</string>
     <string name="no_outages">Відключень у графіку немає</string>
@@ -41,4 +41,29 @@
     <string name="emergency_short">Аварійні відключення</string>
     <string name="timer_format" formatted="false">залишилось %s</string>
     <string name="widget_until">Графік до %1$s</string>
+    <string name="region">Область: %1$s</string>
+    <string-array name="region_names">
+        <item>Черкаська область</item>
+        <item>Чернігівська область</item>
+        <item>Чернівецька область</item>
+        <item>Дніпропетровська область</item>
+        <item>Івано-Франківська область</item>
+        <item>Харківська область</item>
+        <item>Хмельницька область</item>
+        <item>Кіровоградська область</item>
+        <item>м. Київ</item>
+        <item>Київська область</item>
+        <item>Львівська область</item>
+        <item>Миколаївська область</item>
+        <item>Одеська область</item>
+        <item>Полтавська область</item>
+        <item>Рівненська область</item>
+        <item>Сумська область</item>
+        <item>Тернопільська область</item>
+        <item>Вінницька область</item>
+        <item>Волинська область</item>
+        <item>Закарпатська область</item>
+        <item>Запорізька область</item>
+        <item>Житомирська область</item>
+    </string-array>
 </resources>

@@ -33,9 +33,11 @@ data class Schedule(
     val days: Map<LocalDate, Map<String, List<Power>>>,
     val sourceUpdated: Instant,
     val emergency: Boolean,
-    val notice: String?
+    val notice: String?,
+    /** All groups of the region, for days when the source has no schedule yet. */
+    val presetGroups: List<String> = emptyList()
 ) {
-    fun groups(): List<String> = days.values.flatMap { it.keys }.distinct()
+    fun groups(): List<String> = days.values.flatMap { it.keys }.distinct().ifEmpty { presetGroups }
         .sortedWith(compareBy({ it.substringBefore('.').toInt() }, { it.substringAfter('.').toInt() }))
 
     fun slots(group: String, date: LocalDate): List<Power> =
@@ -71,7 +73,9 @@ data class Schedule(
 
         fun parse(json: String): Schedule {
             val root = JSONObject(json)
-            val data = root.getJSONObject("fact").getJSONObject("data")
+            val data = root.getJSONObject("fact").optJSONObject("data") ?: JSONObject()
+            val preset = root.optJSONObject("preset")?.optJSONObject("sch_names")
+                ?.keys()?.asSequence()?.map { it.removePrefix("GPV") }?.toList().orEmpty()
             val days = data.keys().asSequence().associate { stamp ->
                 val date = Instant.ofEpochSecond(stamp.toLong()).atZone(KYIV).toLocalDate()
                 val groups = data.getJSONObject(stamp)
@@ -80,7 +84,7 @@ data class Schedule(
                     key.removePrefix("GPV") to (1..24).flatMap { h -> halves(hours.optString("$h")).toList() }
                 }
             }
-            require(days.values.any { it.isNotEmpty() }) { "empty schedule" }
+            require(days.values.any { it.isNotEmpty() } || preset.isNotEmpty()) { "empty schedule" }
             return Schedule(
                 days,
                 Instant.parse(root.getString("lastUpdated")),
@@ -88,7 +92,8 @@ data class Schedule(
                 // The note about the backup source is hidden; any other warning from the source stays.
                 root.optJSONObject("attention")?.optString("text")
                     ?.replace("Плановий графік із резервного джерела.", "")?.trim()
-                    ?.takeIf { it.isNotEmpty() && it != "null" }
+                    ?.takeIf { it.isNotEmpty() && it != "null" },
+                preset
             )
         }
     }

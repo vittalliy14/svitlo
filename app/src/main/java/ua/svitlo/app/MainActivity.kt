@@ -107,11 +107,13 @@ class MainActivity : ComponentActivity() {
         // While the app is open, it also redraws the widget every minute.
         LaunchedEffect(Unit) { while (true) { delay(60_000); minute++; tick(applicationContext) } }
         val store = remember { Store(this) }
-        val s = remember(version) { store.load() }
+        var region by remember { mutableStateOf(store.region) }
+        var regionOpen by remember { mutableStateOf(false) }
+        val s = remember(version, region) { store.load() }
         var groups by remember { mutableStateOf(store.groups) }
         var notify by remember { mutableStateOf(store.notify) }
         var open by remember { mutableStateOf(false) }
-        val now = remember(version, minute, groups) { ZonedDateTime.now(KYIV) }
+        val now = remember(version, minute, groups, region) { ZonedDateTime.now(KYIV) }
 
         fun save(list: List<String>) {
             groups = list
@@ -121,13 +123,34 @@ class MainActivity : ComponentActivity() {
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val names = resources.getStringArray(R.array.region_names)
+            val collator = remember { java.text.Collator.getInstance(resources.configuration.locales[0]) }
+            Box {
+                OutlinedButton(onClick = { regionOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.region, names[REGIONS.indexOf(region)]) + "  ▾")
+                }
+                DropdownMenu(regionOpen, onDismissRequest = { regionOpen = false }) {
+                    REGIONS.indices.sortedWith { a, b -> collator.compare(names[a], names[b]) }.forEach { i ->
+                        DropdownMenuItem(
+                            text = { Text((if (REGIONS[i] == region) "✓ " else "") + names[i]) },
+                            onClick = {
+                                regionOpen = false
+                                store.region = REGIONS[i]
+                                region = REGIONS[i]
+                                groups = store.groups
+                                refresh()
+                            }
+                        )
+                    }
+                }
+            }
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
             if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
             s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
 
             groups.forEach { group ->
-                key(group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
+                key(region, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
             }
 
             Box {
@@ -135,7 +158,7 @@ class MainActivity : ComponentActivity() {
                     Text(stringResource(R.string.add_group))
                 }
                 DropdownMenu(open, onDismissRequest = { open = false }) {
-                    (s?.groups() ?: (1..18).map { "$it.1" }).forEach { g ->
+                    (s?.groups() ?: if (region == "dnipro") (1..18).map { "$it.1" } else emptyList()).forEach { g ->
                         DropdownMenuItem(
                             text = { Text((if (g in groups) "✓ " else "") + getString(R.string.group, g)) },
                             onClick = { save(if (g in groups) groups - g else groups + g); open = false }

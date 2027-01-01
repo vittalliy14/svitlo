@@ -53,5 +53,14 @@ class ScheduleTest {
 
     @Test fun missingGroup() = assertEquals(Power.UNKNOWN, s.at("3.2", at(12)))
 
+    @Test fun regionWithoutScheduleStillListsGroups() {
+        val empty = Schedule.parse(
+            """{"lastUpdated":"2027-01-01T00:00:00Z","fact":{"data":{}},"preset":{"sch_names":{"GPV1.1":"a","GPV1.2":"b"}}}"""
+        )
+        assertEquals(listOf("1.1", "1.2"), empty.groups())
+        assertEquals(Power.UNKNOWN, empty.at("1.1", at(12)))
+        assertNull(empty.nextChange("1.1", at(12).atZone(KYIV)))
+    }
+
     @Test(expected = Exception::class) fun brokenFileRejected() { Schedule.parse("{}") }
 }

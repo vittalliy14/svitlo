@@ -5,30 +5,45 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val SOURCE =
-    "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/dnipro.json"
+private const val SOURCE = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/"
+
+/** File names in the source; the order matches R.array.region_names. */
+val REGIONS = listOf("cherkasy", "chernihiv", "chernivtsi", "dnipro", "ivano-frankivsk", "kharkiv", "khmelnytskyi", "kirovohrad", "kyiv", "kyiv-region", "lviv", "mykolaiv", "odesa", "poltava", "rivne", "sumy", "ternopil", "vinnytsia", "volyn", "zakarpattia", "zaporizhzhia", "zhytomyr")
+
+private const val DEFAULT_REGION = "dnipro"
 
 class Store(context: Context) {
-    private val file = File(context.filesDir, "dnipro.json")
+    private val dir = context.filesDir
     val prefs = context.getSharedPreferences("svitlo", Context.MODE_PRIVATE)
 
-    /** Selected groups; takes over the single group saved by version 1.0. */
+    var region: String
+        get() = prefs.getString("region", null)?.takeIf { it in REGIONS } ?: DEFAULT_REGION
+        set(v) = prefs.edit().putString("region", v).apply()
+
+    /** Dnipro keeps the keys used before regions appeared. */
+    private fun key(name: String, region: String) = if (region == DEFAULT_REGION) name else "$name $region"
+
+    /** Selected groups of the current region; takes over the single group saved by version 1.0. */
     var groups: List<String>
-        get() = (prefs.getString("groups", null) ?: prefs.getString("group", "") ?: "")
-            .split(",").filter { it.isNotEmpty() }
-        set(v) = prefs.edit().putString("groups", v.joinToString(",")).apply()
+        get() {
+            val old = if (region == DEFAULT_REGION) prefs.getString("group", "") else ""
+            return (prefs.getString(key("groups", region), null) ?: old ?: "").split(",").filter { it.isNotEmpty() }
+        }
+        set(v) = prefs.edit().putString(key("groups", region), v.joinToString(",")).apply()
     var notify: Boolean
         get() = prefs.getBoolean("notify", true)
         set(v) = prefs.edit().putBoolean("notify", v).apply()
-    val checkedAt: Long get() = prefs.getLong("checked", 0)
+    val checkedAt: Long get() = prefs.getLong(key("checked", region), 0)
     /** No successful download for 3 hours. */
     val stale: Boolean get() = System.currentTimeMillis() - checkedAt > 3 * 3600_000L
 
-    fun load(): Schedule? = runCatching { Schedule.parse(file.readText()) }.getOrNull()
+    fun load(): Schedule? = runCatching { Schedule.parse(File(dir, "$region.json").readText()) }.getOrNull()
 
     /** Blocking. Keeps the previous file if the new one is broken. */
     fun refresh(): Boolean = runCatching {
-        val c = URL(SOURCE).openConnection() as HttpURLConnection
+        // The choice may change while downloading.
+        val region = region
+        val c = URL("$SOURCE$region.json").openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 15000
         c.useCaches = false
@@ -37,7 +52,7 @@ class Store(context: Context) {
             c.inputStream.bufferedReader().readText()
         } finally { c.disconnect() }
         Schedule.parse(text)
-        file.writeText(text)
-        prefs.edit().putLong("checked", System.currentTimeMillis()).apply()
+        File(dir, "$region.json").writeText(text)
+        prefs.edit().putLong(key("checked", region), System.currentTimeMillis()).apply()
     }.isSuccess
 }
