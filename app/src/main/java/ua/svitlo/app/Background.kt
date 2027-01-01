@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -27,6 +28,7 @@ suspend fun tick(ctx: Context) {
         updateAppWidgetState(ctx, id) { it[REDRAW] = System.currentTimeMillis() }
     }
     SvitloWidget().updateAll(ctx)
+    scheduleMinute(ctx)
     val store = Store(ctx)
     val s = store.load() ?: return
     val groups = store.groups.ifEmpty { return }
@@ -46,8 +48,25 @@ suspend fun tick(ctx: Context) {
         }
     }
     val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, TickReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
-    ctx.getSystemService(AlarmManager::class.java)
-        .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wake.toInstant().toEpochMilli(), pi)
+    val alarms = ctx.getSystemService(AlarmManager::class.java)
+    val time = wake.toInstant().toEpochMilli()
+    if (canBeExact(alarms)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
+    else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
+}
+
+private fun canBeExact(alarms: AlarmManager) = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+
+/**
+ * Redraws the widget at the start of every minute. The alarm does not wake the phone:
+ * while it sleeps nothing runs, and the pending redraw happens as soon as it wakes.
+ */
+private suspend fun scheduleMinute(ctx: Context) {
+    if (GlanceAppWidgetManager(ctx).getGlanceIds(SvitloWidget::class.java).isEmpty()) return
+    val alarms = ctx.getSystemService(AlarmManager::class.java)
+    val pi = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, TickReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+    val next = (System.currentTimeMillis() / 60_000 + 1) * 60_000
+    if (canBeExact(alarms)) alarms.setExact(AlarmManager.RTC, next, pi)
+    else alarms.set(AlarmManager.RTC, next, pi)
 }
 
 private fun remind(ctx: Context, group: String, at: ZonedDateTime, to: Power) {

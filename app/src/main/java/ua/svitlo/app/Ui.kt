@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -20,13 +21,14 @@ fun bar(slots: List<Power>, marker: Int?): Bitmap {
     val bmp = Bitmap.createBitmap(480, 32, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val paint = Paint()
+    c.clipPath(Path().apply { addRoundRect(0f, 6f, 480f, 26f, 10f, 10f, Path.Direction.CW) })
     slots.forEachIndexed { i, p ->
         paint.color = color(p)
-        c.drawRect(i * 10f, 6f, i * 10f + 9f, 26f, paint)
+        c.drawRect(i * 10f, 6f, i * 10f + 10f, 26f, paint)
     }
     if (marker != null) {
         paint.color = 0xFF2962FF.toInt()
-        c.drawRect(marker * 10f + 2f, 0f, marker * 10f + 7f, 32f, paint)
+        c.drawRect(marker * 10f + 2f, 6f, marker * 10f + 8f, 26f, paint)
     }
     return bmp
 }

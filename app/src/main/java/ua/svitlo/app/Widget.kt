@@ -1,6 +1,8 @@
 package ua.svitlo.app
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -43,41 +45,56 @@ private fun Content(ctx: Context) {
     val groups = store.groups
     val now = ZonedDateTime.now(KYIV)
     val wide = LocalSize.current.width >= WIDE.width
-    val text = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp)
+    val text = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
+    val open = actionStartActivity<MainActivity>()
 
     Column(
-        GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground)
-            .padding(8.dp).clickable(actionStartActivity<MainActivity>())
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(ImageProvider(R.drawable.widget_bg))
+            .cornerRadius(24.dp).padding(10.dp).clickable(open)
     ) {
-        if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text)
+        Row(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("⚡ " + ctx.getString(R.string.app_name), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            val checked = if (store.checkedAt == 0L) "—" else stamp(Instant.ofEpochMilli(store.checkedAt)).takeLast(5)
+            if (wide) Text(checked, style = text)
+            Text("⟳", style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 20.sp),
+                modifier = GlanceModifier.padding(start = 10.dp).clickable(actionRunCallback<RefreshAction>()))
+        }
         if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
         if (s != null && store.stale) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
+        if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
         LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
             items(groups) { group ->
                 val st = status(ctx, s, group, now)
-                Column(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp).clickable(actionStartActivity<MainActivity>())) {
-                    Text("$group · ${st.title}", maxLines = 1,
-                        style = TextStyle(color = ColorProvider(Color(color(st.power))), fontSize = if (wide) 16.sp else 13.sp, fontWeight = FontWeight.Bold))
-                    if (st.next.isNotEmpty()) Text(st.next, style = text, maxLines = if (wide) 1 else 2)
-                    if (wide && s != null) {
-                        Image(
-                            ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
-                            contentDescription = st.title,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = GlanceModifier.fillMaxWidth().height(14.dp)
-                        )
-                        val off = periods(s.slots(group, now.toLocalDate()))
-                            .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
-                        if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), style = text, maxLines = 2)
+                val tint = ColorProvider(Color(color(st.power)))
+                Column(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Column(
+                        GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card))
+                            .padding(10.dp).clickable(open)
+                    ) {
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("●", style = TextStyle(color = tint, fontSize = 14.sp))
+                            Text(" " + st.title, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                                style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
+                            Text(group, style = text)
+                        }
+                        if (st.next.isNotEmpty()) Text(st.next, maxLines = if (wide) 1 else 2,
+                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
+                        if (wide && s != null) {
+                            Spacer(GlanceModifier.height(6.dp))
+                            Image(
+                                ImageProvider(bar(s.slots(group, now.toLocalDate()), now.hour * 2 + now.minute / 30)),
+                                contentDescription = st.title,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = GlanceModifier.fillMaxWidth().height(12.dp)
+                            )
+                            val off = periods(s.slots(group, now.toLocalDate()))
+                                .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
+                            if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), style = text, maxLines = 2)
+                        }
                     }
                 }
             }
-        }
-        Row(GlanceModifier.fillMaxWidth()) {
-            val checked = if (store.checkedAt == 0L) "—" else stamp(Instant.ofEpochMilli(store.checkedAt)).takeLast(5)
-            Text(checked, style = text, modifier = GlanceModifier.defaultWeight())
-            Text("⟳", style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 20.sp),
-                modifier = GlanceModifier.padding(horizontal = 8.dp).clickable(actionRunCallback<RefreshAction>()))
         }
     }
 }
@@ -94,5 +111,11 @@ class SvitloReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         RefreshWorker.schedule(context)
+    }
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        // Restarts the minute timer after adding the widget, rebooting or updating the app.
+        context.sendBroadcast(Intent(context, TickReceiver::class.java))
     }
 }
