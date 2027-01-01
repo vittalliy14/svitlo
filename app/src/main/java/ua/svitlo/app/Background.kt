@@ -41,7 +41,7 @@ suspend fun tick(ctx: Context) {
             if (remindAt.isBefore(wake)) wake = remindAt
         } else if (store.notify && to != Power.UNKNOWN) {
             val id = "${at.toEpochSecond()} $to"
-            val key = "notified ${store.region} $group"
+            val key = "notified ${store.source} $group"
             if (store.prefs.getString(key, "") != id) {
                 remind(ctx, group, at, to)
                 store.prefs.edit().putString(key, id).apply()

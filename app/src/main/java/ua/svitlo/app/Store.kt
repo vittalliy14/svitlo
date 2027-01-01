@@ -12,6 +12,9 @@ val REGIONS = listOf("cherkasy", "chernihiv", "chernivtsi", "dnipro", "ivano-fra
 
 private const val DEFAULT_REGION = "dnipro"
 
+/** ЦЕК is a second supplier in Dnipropetrovsk region; same file format, another project. */
+private const val CEK_SOURCE = "https://raw.githubusercontent.com/szheliab/DNIPRO_CEK_PARSER/main/out/cek.json"
+
 class Store(context: Context) {
     private val dir = context.filesDir
     val prefs = context.getSharedPreferences("svitlo", Context.MODE_PRIVATE)
@@ -20,30 +23,38 @@ class Store(context: Context) {
         get() = prefs.getString("region", null)?.takeIf { it in REGIONS } ?: DEFAULT_REGION
         set(v) = prefs.edit().putString("region", v).apply()
 
-    /** Dnipro keeps the keys used before regions appeared. */
-    private fun key(name: String, region: String) = if (region == DEFAULT_REGION) name else "$name $region"
+    /** Chosen supplier in Dnipropetrovsk region: false is ДТЕК, true is ЦЕК. */
+    var cek: Boolean
+        get() = prefs.getBoolean("cek", false)
+        set(v) = prefs.edit().putBoolean("cek", v).apply()
+
+    /** What schedule is shown: a region, or "cek". Names the file and the saved choices. */
+    val source: String get() = if (region == DEFAULT_REGION && cek) "cek" else region
+
+    /** Dnipro ДТЕК keeps the keys used before regions appeared. */
+    private fun key(name: String, source: String) = if (source == DEFAULT_REGION) name else "$name $source"
 
     /** Selected groups of the current region; takes over the single group saved by version 1.0. */
     var groups: List<String>
         get() {
-            val old = if (region == DEFAULT_REGION) prefs.getString("group", "") else ""
-            return (prefs.getString(key("groups", region), null) ?: old ?: "").split(",").filter { it.isNotEmpty() }
+            val old = if (source == DEFAULT_REGION) prefs.getString("group", "") else ""
+            return (prefs.getString(key("groups", source), null) ?: old ?: "").split(",").filter { it.isNotEmpty() }
         }
-        set(v) = prefs.edit().putString(key("groups", region), v.joinToString(",")).apply()
+        set(v) = prefs.edit().putString(key("groups", source), v.joinToString(",")).apply()
     var notify: Boolean
         get() = prefs.getBoolean("notify", true)
         set(v) = prefs.edit().putBoolean("notify", v).apply()
-    val checkedAt: Long get() = prefs.getLong(key("checked", region), 0)
+    val checkedAt: Long get() = prefs.getLong(key("checked", source), 0)
     /** No successful download for 3 hours. */
     val stale: Boolean get() = System.currentTimeMillis() - checkedAt > 3 * 3600_000L
 
-    fun load(): Schedule? = runCatching { Schedule.parse(File(dir, "$region.json").readText()) }.getOrNull()
+    fun load(): Schedule? = runCatching { Schedule.parse(File(dir, "$source.json").readText()) }.getOrNull()
 
     /** Blocking. Keeps the previous file if the new one is broken. */
     fun refresh(): Boolean = runCatching {
         // The choice may change while downloading.
-        val region = region
-        val c = URL("$SOURCE$region.json").openConnection() as HttpURLConnection
+        val source = source
+        val c = URL(if (source == "cek") CEK_SOURCE else "$SOURCE$source.json").openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 15000
         c.useCaches = false
@@ -52,7 +63,7 @@ class Store(context: Context) {
             c.inputStream.bufferedReader().readText()
         } finally { c.disconnect() }
         Schedule.parse(text)
-        File(dir, "$region.json").writeText(text)
-        prefs.edit().putLong(key("checked", region), System.currentTimeMillis()).apply()
+        File(dir, "$source.json").writeText(text)
+        prefs.edit().putLong(key("checked", source), System.currentTimeMillis()).apply()
     }.isSuccess
 }

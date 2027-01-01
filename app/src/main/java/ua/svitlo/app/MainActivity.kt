@@ -109,11 +109,12 @@ class MainActivity : ComponentActivity() {
         val store = remember { Store(this) }
         var region by remember { mutableStateOf(store.region) }
         var regionOpen by remember { mutableStateOf(false) }
-        val s = remember(version, region) { store.load() }
+        var cek by remember { mutableStateOf(store.cek) }
+        val s = remember(version, region, cek) { store.load() }
         var groups by remember { mutableStateOf(store.groups) }
         var notify by remember { mutableStateOf(store.notify) }
         var open by remember { mutableStateOf(false) }
-        val now = remember(version, minute, groups, region) { ZonedDateTime.now(KYIV) }
+        val now = remember(version, minute, groups, region, cek) { ZonedDateTime.now(KYIV) }
 
         fun save(list: List<String>) {
             groups = list
@@ -144,13 +145,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            if (region == "dnipro") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to R.string.dtek, true to R.string.cek).forEach { (value, label) ->
+                    FilterChip(
+                        selected = cek == value,
+                        onClick = {
+                            if (cek != value) {
+                                store.cek = value
+                                cek = value
+                                groups = store.groups
+                                refresh()
+                            }
+                        },
+                        label = { Text(stringResource(label)) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
             if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
             s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
 
             groups.forEach { group ->
-                key(region, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
+                key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
             }
 
             Box {
@@ -158,7 +176,11 @@ class MainActivity : ComponentActivity() {
                     Text(stringResource(R.string.add_group))
                 }
                 DropdownMenu(open, onDismissRequest = { open = false }) {
-                    (s?.groups() ?: if (region == "dnipro") (1..18).map { "$it.1" } else emptyList()).forEach { g ->
+                    (s?.groups() ?: when {
+                        region != "dnipro" -> emptyList()
+                        cek -> (1..6).flatMap { listOf("$it.1", "$it.2") }
+                        else -> (1..18).map { "$it.1" }
+                    }).forEach { g ->
                         DropdownMenuItem(
                             text = { Text((if (g in groups) "✓ " else "") + getString(R.string.group, g)) },
                             onClick = { save(if (g in groups) groups - g else groups + g); open = false }

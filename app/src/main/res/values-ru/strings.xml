@@ -26,7 +26,7 @@
     <string name="no_groups">Добавьте одну или несколько очередей</string>
     <string name="version">Версия: %1$s</string>
     <string name="developer">Разработчик: %1$s</string>
-    <string name="about">Графики отключений по областям. Неофициальное приложение, не связано с энергокомпаниями. Данные: проект outage-data-ua. График не подтверждает фактическое наличие света.</string>
+    <string name="about">Графики отключений по областям. Неофициальное приложение, не связано с энергокомпаниями. Данные: проект outage-data-ua. Для ЦЕК — проект DNIPRO_CEK_PARSER (из Telegram-канала ЦЕК). График не подтверждает фактическое наличие света.</string>
     <string name="menu">Меню</string>
     <string name="now">Сейчас %1$s</string>
     <string name="no_outages">Отключений в графике нет</string>
@@ -66,4 +66,6 @@
         <item>Запорожская область</item>
         <item>Житомирская область</item>
     </string-array>
+    <string name="dtek">ДТЭК</string>
+    <string name="cek">ЦЕК</string>
 </resources>
