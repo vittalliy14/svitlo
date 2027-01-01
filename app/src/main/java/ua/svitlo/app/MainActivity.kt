@@ -154,10 +154,10 @@ class MainActivity : ComponentActivity() {
         var todayOpen by rememberSaveable { mutableStateOf(false) }
         val st = status(this, s, group, now)
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.group, group), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+                    TextButton(onClick = onRemove, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.remove)) }
                 }
                 Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
                 if (st.next.isNotEmpty()) Text(st.next)
@@ -167,10 +167,10 @@ class MainActivity : ComponentActivity() {
                     if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now)
                     Text(stringResource(R.string.today), style = MaterialTheme.typography.titleSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { todayOpen = !todayOpen }) {
+                        TextButton(onClick = { todayOpen = !todayOpen }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(stringResource(if (todayOpen) R.string.hide else R.string.details))
                         }
-                        TextButton(onClick = { expanded = !expanded }) {
+                        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(stringResource(if (expanded) R.string.hide_tomorrow else R.string.show_tomorrow))
                         }
                     }
@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
     private fun Timeline(slots: List<Power>, now: ZonedDateTime?) {
         val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
         val nowText = now?.let { getString(R.string.now, hhmm(it)) }
-        Canvas(Modifier.fillMaxWidth().height(100.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(88.dp)) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
             val native = drawContext.canvas.nativeCanvas
             val step = size.width / slots.size
@@ -236,13 +236,25 @@ class MainActivity : ComponentActivity() {
         }
         val list = periods(slots)
         if (list.isEmpty()) Text(stringResource(R.string.no_outages), color = Color(color(Power.ON)))
+        if (list.isEmpty()) return
+        val total = list.filter { it.power == Power.OFF }.sumOf { (it.to - it.from) * 30 }
+        if (total > 0) Text(stringResource(R.string.total_off, duration(total)), style = MaterialTheme.typography.bodyMedium)
         list.forEach {
-            val name = stringResource(if (it.power == Power.OFF) R.string.off else R.string.maybe)
-            val minutes = (it.to - it.from) * 30
-            Text("${slotTime(it.from)} – ${slotTime(it.to)}  ·  $name  ·  " + stringResource(R.string.length, minutes / 60, minutes % 60),
-                color = Color(color(it.power)), style = MaterialTheme.typography.bodyLarge)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("●  ", color = Color(color(it.power)))
+                Text("${slotTime(it.from)} – ${slotTime(it.to)}", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                val length = duration((it.to - it.from) * 30)
+                Text(if (it.power == Power.MAYBE) stringResource(R.string.maybe_short, length) else length,
+                    style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
+
+    private fun duration(minutes: Int): String = listOfNotNull(
+        if (minutes >= 60) getString(R.string.hours, minutes / 60) else null,
+        if (minutes % 60 > 0) getString(R.string.minutes, minutes % 60) else null
+    ).joinToString(" ")
 
     @Composable
     private fun Info() {
