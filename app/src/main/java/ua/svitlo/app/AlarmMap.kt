@@ -1,9 +1,13 @@
 package ua.svitlo.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,9 +31,25 @@ import java.time.ZonedDateTime
 
 private const val MAP_WIDTH = 4000f
 private const val MAP_HEIGHT = 2671f
-private val ALARM = Color(0xFFD4453D)
-private val QUIET = Color(0xFF2F9E4F)
-private val NO_DATA = Color(0xFF75757D)
+// The map is painted in the colours of the Neptun tab: dark in both themes.
+private val MAP_BACKGROUND = Color(0xFF16181D)
+private val BORDER = Color(0xFF4A5262)
+private val ALARM = Color(0xFF8E2C2C)
+private val QUIET = Color(0xFF2A303C)
+private val NO_DATA = Color(0xFF6B6B73)
+private val OCCUPIED = Color(0xFF55232A)
+private val ALARM_TEXT = Color(0xFFD4453D)
+private val CRIMEA = setOf("Автономна Республіка Крим", "Севастополь")
+private const val LUHANSK = "Луганська область"
+
+// Crimea is not in the data and Luhansk oblast is under a standing alert: both dark maroon, as on Neptun.
+private fun fill(name: String, alarm: Boolean?): Color = when {
+    name in CRIMEA -> OCCUPIED
+    name == LUHANSK && alarm == true -> OCCUPIED
+    alarm == true -> ALARM
+    alarm == false -> QUIET
+    else -> NO_DATA
+}
 
 @Composable
 fun AlarmMapScreen() {
@@ -76,10 +96,12 @@ fun AlarmMapScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (failed) Text(stringResource(R.string.map_failed), color = MaterialTheme.colorScheme.error)
-        val border = MaterialTheme.colorScheme.surface
-        val mark = MaterialTheme.colorScheme.onSurface
         Canvas(
-            Modifier.fillMaxWidth().aspectRatio(MAP_WIDTH / MAP_HEIGHT).pointerInput(Unit) {
+            Modifier.fillMaxWidth()
+                .background(MAP_BACKGROUND, RoundedCornerShape(12.dp))
+                .padding(8.dp)
+                .aspectRatio(MAP_WIDTH / MAP_HEIGHT)
+                .pointerInput(Unit) {
                 detectTapGestures { tap ->
                     val k = MAP_WIDTH / size.width
                     // The cities are last in the list and lie on top of the regions.
@@ -90,32 +112,38 @@ fun AlarmMapScreen() {
             val k = size.width / MAP_WIDTH
             scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
                 oblasts.forEachIndexed { i, o ->
-                    val color = when (alarms?.get(o.name)) {
-                        true -> ALARM
-                        false -> QUIET
-                        null -> NO_DATA
-                    }
-                    drawPath(paths[i], color)
-                    drawPath(paths[i], border, style = Stroke(width = 1.2.dp.toPx() / k))
+                    drawPath(paths[i], fill(o.name, alarms?.get(o.name)))
+                    drawPath(paths[i], BORDER, style = Stroke(width = 1.2.dp.toPx() / k))
                 }
                 oblasts.indexOfFirst { it.name == picked }.takeIf { it >= 0 }?.let {
-                    drawPath(paths[it], mark, style = Stroke(width = 2.5.dp.toPx() / k))
+                    drawPath(paths[it], Color.White, style = Stroke(width = 2.5.dp.toPx() / k))
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf(ALARM to R.string.map_alarm, QUIET to R.string.map_quiet, NO_DATA to R.string.unknown).forEach { (color, label) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("● ", color = color)
-                    Text(stringResource(label), style = MaterialTheme.typography.bodySmall)
+        listOf(
+            ALARM to R.string.map_alarm, QUIET to R.string.map_quiet,
+            OCCUPIED to R.string.map_occupied, NO_DATA to R.string.unknown
+        ).chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth()) {
+                pair.forEach { (color, label) ->
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(12.dp)
+                                .background(color, CircleShape)
+                                .border(1.dp, BORDER, CircleShape)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(label), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
         picked?.let { name ->
-            val state = when (alarms?.get(name)) {
-                true -> R.string.map_alarm
-                false -> R.string.map_quiet
-                null -> R.string.unknown
+            val state = when {
+                name in CRIMEA -> R.string.map_occupied
+                alarms?.get(name) == true -> R.string.map_alarm
+                alarms?.get(name) == false -> R.string.map_quiet
+                else -> R.string.unknown
             }
             Text("$name: " + stringResource(state), style = MaterialTheme.typography.titleMedium)
         }
@@ -125,7 +153,7 @@ fun AlarmMapScreen() {
             if (active.isEmpty()) Text(stringResource(R.string.map_none))
             else {
                 Text(stringResource(R.string.map_active, active.size), style = MaterialTheme.typography.titleSmall)
-                active.forEach { Text("● $it", color = ALARM) }
+                active.forEach { Text("● $it", color = ALARM_TEXT) }
             }
         }
         Text(stringResource(R.string.map_warning), style = MaterialTheme.typography.bodySmall)

@@ -112,6 +112,7 @@
     <string name="alarm_map">Карта тривог</string>
     <string name="map_failed">Не вдалося завантажити карту. Перевірте інтернет.</string>
     <string name="map_warning">Карта не замінює сигнал тривоги. Чуєте сирену — прямуйте в укриття.</string>
+    <string name="map_occupied">Окуповані території</string>
     <string name="map_alarm">Тривога</string>
     <string name="map_quiet">Немає тривоги</string>
     <string name="map_none">Тривог немає</string>
