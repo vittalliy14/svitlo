@@ -34,4 +34,5 @@
     <string name="length">%1$d ч %2$d мин</string>
     <string name="outages">Отключения: %1$s</string>
     <string name="details">Подробно</string>
+    <string name="hide_tomorrow">Скрыть завтра</string>
 </resources>

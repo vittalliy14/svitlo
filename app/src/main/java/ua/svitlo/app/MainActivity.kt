@@ -166,17 +166,19 @@ class MainActivity : ComponentActivity() {
                     val slots = s.slots(group, today)
                     if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now)
                     Text(stringResource(R.string.today), style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { todayOpen = !todayOpen }) {
+                            Text(stringResource(if (todayOpen) R.string.hide else R.string.details))
+                        }
+                        TextButton(onClick = { expanded = !expanded }) {
+                            Text(stringResource(if (expanded) R.string.hide_tomorrow else R.string.show_tomorrow))
+                        }
+                    }
                     if (todayOpen) Day(s, group, today)
-                    TextButton(onClick = { todayOpen = !todayOpen }) {
-                        Text(stringResource(if (todayOpen) R.string.hide else R.string.details))
-                    }
-                    TextButton(onClick = { expanded = !expanded }) {
-                        Text(stringResource(if (expanded) R.string.hide else R.string.show_tomorrow))
-                    }
                     if (expanded) {
+                        Text(stringResource(R.string.tomorrow), style = MaterialTheme.typography.titleSmall)
                         val tomorrow = s.slots(group, today.plusDays(1))
                         if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null)
-                        Text(stringResource(R.string.tomorrow), style = MaterialTheme.typography.titleSmall)
                         Day(s, group, today.plusDays(1))
                     }
                 }
