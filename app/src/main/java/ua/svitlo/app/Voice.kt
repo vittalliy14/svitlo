@@ -9,14 +9,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZonedDateTime
 import java.util.Locale
 
-/** The phrase is Ukrainian in both interface languages. */
-private const val PHRASE = "Світло вимкнено"
+const val PHRASE_OFF = "Світло вимкнено"
+const val PHRASE_ON = "Світло увімкнено"
 
 /**
- * Says the phrase with the phone's speech engine, at notification volume, so silent mode mutes it.
+ * Says [phrase] with the phone's speech engine, at notification volume, so silent mode mutes it.
  * False if there is no engine or no Ukrainian voice. Must finish within a broadcast's time limit.
  */
-suspend fun speakOff(ctx: Context): Boolean {
+suspend fun speak(ctx: Context, phrase: String): Boolean {
     val ready = CompletableDeferred<Boolean>()
     val done = CompletableDeferred<Boolean>()
     val tts = TextToSpeech(ctx.applicationContext) { ready.complete(it == TextToSpeech.SUCCESS) }
@@ -34,7 +34,7 @@ suspend fun speakOff(ctx: Context): Boolean {
                     @Deprecated("Deprecated in Java")
                     override fun onError(id: String?) { done.complete(false) }
                 })
-                if (tts.speak(PHRASE, TextToSpeech.QUEUE_FLUSH, null, "off") != TextToSpeech.SUCCESS) false
+                if (tts.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "power") != TextToSpeech.SUCCESS) false
                 else done.await()
             }
         } ?: false
@@ -44,18 +44,18 @@ suspend fun speakOff(ctx: Context): Boolean {
 }
 
 /**
- * True once for each outage that has just begun by the schedule in one of [groups].
- * Synchronized: two alarms may arrive together.
+ * True once for each outage that has just begun (or, with [on], just ended) by the schedule
+ * in one of [groups]. Synchronized: two alarms may arrive together.
  */
 @Synchronized
-fun outageStarted(store: Store, s: Schedule, groups: List<String>, now: ZonedDateTime): Boolean {
+fun switched(store: Store, s: Schedule, groups: List<String>, now: ZonedDateTime, on: Boolean): Boolean {
     val start = now.withMinute(if (now.minute < 30) 0 else 30).withSecond(0).withNano(0)
-    // A phone that woke much later should not announce an old outage.
+    // A phone that woke much later should not announce an old switch.
     if (now.isAfter(start.plusMinutes(10))) return false
     var result = false
     for (group in groups) {
-        if (!s.startsOff(group, start)) continue
-        val key = "spoken ${store.source} $group"
+        if (!(if (on) s.startsOn(group, start) else s.startsOff(group, start))) continue
+        val key = "spoken${if (on) " on" else ""} ${store.source} $group"
         if (store.prefs.getLong(key, 0) == start.toEpochSecond()) continue
         store.prefs.edit().putLong(key, start.toEpochSecond()).apply()
         result = true

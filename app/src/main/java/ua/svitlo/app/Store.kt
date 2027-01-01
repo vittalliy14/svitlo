@@ -48,6 +48,10 @@ class Store(context: Context) {
     var voice: Boolean
         get() = prefs.getBoolean("voice", false)
         set(v) = prefs.edit().putBoolean("voice", v).apply()
+    /** Spoken message when the power comes back. */
+    var voiceOn: Boolean
+        get() = prefs.getBoolean("voice_on", false)
+        set(v) = prefs.edit().putBoolean("voice_on", v).apply()
     val checkedAt: Long get() = prefs.getLong(key("checked", source), 0)
     /** No successful download for 3 hours. */
     val stale: Boolean get() = System.currentTimeMillis() - checkedAt > 3 * 3600_000L

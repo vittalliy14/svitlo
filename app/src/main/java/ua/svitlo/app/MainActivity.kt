@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
+                    Triple(5, R.string.settings, R.drawable.ic_settings),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                     // Quick links: from Home to the alert map, from the map and the weather back Home.
                     if (tab != 1) {
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
                     2 -> WeatherScreen(Store(this@MainActivity).region)
                     3 -> AlarmsScreen(onThreats = { tab = 4 })
                     4 -> ThreatsScreen()
+                    5 -> Settings()
                     else -> Info()
                 }
             }
@@ -135,9 +137,6 @@ class MainActivity : ComponentActivity() {
         var cek by remember { mutableStateOf(store.cek) }
         val s = remember(version, region, cek) { store.load() }
         var groups by remember { mutableStateOf(store.groups) }
-        var notify by remember { mutableStateOf(store.notify) }
-        var voice by remember { mutableStateOf(store.voice) }
-        var voiceFailed by remember { mutableStateOf(false) }
         var open by remember { mutableStateOf(false) }
         val now = remember(version, minute, groups, region, cek) { ZonedDateTime.now(KYIV) }
 
@@ -213,23 +212,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(notify, onCheckedChange = { notify = it; store.notify = it })
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.remind))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(voice, onCheckedChange = {
-                    voice = it
-                    store.voice = it
-                    voiceFailed = false
-                    // Turning it on plays the phrase, so the voice and volume are checked at once.
-                    if (it) lifecycleScope.launch { voiceFailed = !speakOff(applicationContext) }
-                })
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.voice), Modifier.weight(1f))
-            }
-            if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.refresh))
             }
@@ -242,6 +224,51 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.developer_link),
                 Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+
+    @Composable
+    private fun Settings() {
+        val store = remember { Store(this) }
+        var notify by remember { mutableStateOf(store.notify) }
+        var voice by remember { mutableStateOf(store.voice) }
+        var voiceOn by remember { mutableStateOf(store.voiceOn) }
+        var voiceFailed by remember { mutableStateOf(false) }
+
+        // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
+        fun test(phrase: String) {
+            lifecycleScope.launch { voiceFailed = !speak(applicationContext, phrase) }
+        }
+
+        @Composable
+        fun Option(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked, onCheckedChange = onChange)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(label), Modifier.weight(1f))
+            }
+        }
+
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Option(R.string.remind, notify) {
+                notify = it
+                store.notify = it
+                lifecycleScope.launch { tick(applicationContext) }
+            }
+            Option(R.string.voice, voice) {
+                voice = it
+                store.voice = it
+                voiceFailed = false
+                if (it) test(PHRASE_OFF)
+            }
+            Option(R.string.voice_on, voiceOn) {
+                voiceOn = it
+                store.voiceOn = it
+                voiceFailed = false
+                if (it) test(PHRASE_ON)
+            }
+            if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
         }
     }
 

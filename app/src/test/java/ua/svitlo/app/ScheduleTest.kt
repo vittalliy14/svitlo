@@ -57,6 +57,15 @@ class ScheduleTest {
         assertFalse(s.startsOff("3.1", at(10).atZone(KYIV)))
     }
 
+    @Test fun powerReturnIsAnnouncedOnlyAtTheSwitch() {
+        val slots = List(48) { if (it in 20 until 24) Power.OFF else Power.ON }
+        val day = at(0).toLocalDate()
+        val one = Schedule(mapOf(day to mapOf("1.1" to slots)), java.time.Instant.EPOCH, false, null)
+        assertTrue(one.startsOn("1.1", at(12).atZone(KYIV)))
+        assertFalse(one.startsOn("1.1", at(12, 30).atZone(KYIV)))
+        assertFalse(one.startsOn("1.1", at(10).atZone(KYIV)))
+    }
+
     @Test fun missingGroup() = assertEquals(Power.UNKNOWN, s.at("3.2", at(12)))
 
     @Test fun regionWithoutScheduleStillListsGroups() {
