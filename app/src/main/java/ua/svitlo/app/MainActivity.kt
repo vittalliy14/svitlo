@@ -161,7 +161,18 @@ class MainActivity : ComponentActivity() {
                     Text(stringResource(R.string.group, group), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     TextButton(onClick = onRemove, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.remove)) }
                 }
-                Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
+                    val icon = when (st.power) {
+                        Power.ON -> R.drawable.ic_light_on
+                        Power.OFF -> R.drawable.ic_light_off
+                        else -> null
+                    }
+                    if (icon != null) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color(color(st.power)))
+                    }
+                }
                 if (st.next.isNotEmpty()) Text(st.next)
                 if (s != null) {
                     val today = now.toLocalDate()
