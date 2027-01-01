@@ -31,6 +31,8 @@ class ScheduleTest {
         assertTrue(Schedule.parse(text.replace("\"emergency\": false", "\"emergency\": true")).emergency)
     }
 
+    @Test fun backupSourceNoteHidden() = assertNull(s.notice)
+
     @Test fun halfHour() {
         assertEquals(Power.ON, s.at("1.1", at(16, 29)))
         assertEquals(Power.OFF, s.at("1.1", at(16, 30)))

@@ -85,7 +85,10 @@ data class Schedule(
                 days,
                 Instant.parse(root.getString("lastUpdated")),
                 root.optJSONObject("meta")?.optBoolean("emergency") == true,
-                root.optJSONObject("attention")?.optString("text")?.takeIf { it.isNotBlank() && it != "null" }
+                // The note about the backup source is hidden; any other warning from the source stays.
+                root.optJSONObject("attention")?.optString("text")
+                    ?.replace("Плановий графік із резервного джерела.", "")?.trim()
+                    ?.takeIf { it.isNotEmpty() && it != "null" }
             )
         }
     }
