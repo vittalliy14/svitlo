@@ -46,6 +46,12 @@ data class Schedule(
     fun at(group: String, t: LocalDateTime): Power =
         slots(group, t.toLocalDate())[t.hour * 2 + t.minute / 30]
 
+    /** The power goes off exactly at [start], the beginning of a half-hour slot. */
+    fun startsOff(group: String, start: ZonedDateTime): Boolean {
+        val before = at(group, start.minusMinutes(30).toLocalDateTime())
+        return at(group, start.toLocalDateTime()) == Power.OFF && (before == Power.ON || before == Power.MAYBE)
+    }
+
     /** First moment after [now] when the state differs; null if not within 48 hours. */
     fun nextChange(group: String, now: ZonedDateTime): Pair<ZonedDateTime, Power>? {
         val local = now.withZoneSameInstant(KYIV).toLocalDateTime()

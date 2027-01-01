@@ -51,6 +51,12 @@ class ScheduleTest {
         assertEquals(Power.UNKNOWN, to)
     }
 
+    @Test fun outageStartIsAnnouncedOnlyAtTheSwitch() {
+        assertTrue(s.startsOff("1.1", at(16, 30).atZone(KYIV)))
+        assertFalse(s.startsOff("1.1", at(17).atZone(KYIV)))
+        assertFalse(s.startsOff("3.1", at(10).atZone(KYIV)))
+    }
+
     @Test fun missingGroup() = assertEquals(Power.UNKNOWN, s.at("3.2", at(12)))
 
     @Test fun regionWithoutScheduleStillListsGroups() {

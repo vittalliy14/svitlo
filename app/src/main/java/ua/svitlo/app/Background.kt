@@ -53,6 +53,8 @@ suspend fun tick(ctx: Context) {
     val time = wake.toInstant().toEpochMilli()
     if (canBeExact(alarms)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
     else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
+    // Last, so that speaking does not delay the next alarm.
+    if (store.voice && outageStarted(store, s, groups, ZonedDateTime.now(KYIV))) speakOff(ctx)
 }
 
 private fun canBeExact(alarms: AlarmManager) = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()

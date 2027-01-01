@@ -113,6 +113,8 @@ class MainActivity : ComponentActivity() {
         val s = remember(version, region, cek) { store.load() }
         var groups by remember { mutableStateOf(store.groups) }
         var notify by remember { mutableStateOf(store.notify) }
+        var voice by remember { mutableStateOf(store.voice) }
+        var voiceFailed by remember { mutableStateOf(false) }
         var open by remember { mutableStateOf(false) }
         val now = remember(version, minute, groups, region, cek) { ZonedDateTime.now(KYIV) }
 
@@ -193,6 +195,18 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.remind))
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(voice, onCheckedChange = {
+                    voice = it
+                    store.voice = it
+                    voiceFailed = false
+                    // Turning it on plays the phrase, so the voice and volume are checked at once.
+                    if (it) lifecycleScope.launch { voiceFailed = !speakOff(applicationContext) }
+                })
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.voice), Modifier.weight(1f))
+            }
+            if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.refresh))
             }

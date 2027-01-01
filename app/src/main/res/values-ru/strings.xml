@@ -68,4 +68,6 @@
     </string-array>
     <string name="dtek">ДТЭК</string>
     <string name="cek">ЦЕК</string>
+    <string name="voice">Голосовое уведомление об отключении</string>
+    <string name="voice_failed">Не удалось озвучить. Установите украинский язык в настройках телефона «Синтез речи».</string>
 </resources>
