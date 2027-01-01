@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                     Triple(0, R.string.home, R.drawable.ic_home),
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
+                    Triple(4, R.string.threats, R.drawable.ic_threats),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                     // Quick links: from Home to the alert map, from the map and the weather back Home.
                     if (tab != 1) {
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
                     0 -> Home()
                     2 -> WeatherScreen(Store(this@MainActivity).region)
                     3 -> AlarmsScreen()
+                    4 -> ThreatsScreen()
                     else -> Info()
                 }
             }
