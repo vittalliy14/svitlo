@@ -1,4 +1,5 @@
 <resources>
     <color name="widget_bg">#FF1B1A21</color>
     <color name="widget_card">#FF2B2933</color>
+    <color name="widget_text">#FFE6E0E9</color>
 </resources>

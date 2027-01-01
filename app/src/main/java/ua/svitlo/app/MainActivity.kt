@@ -99,7 +99,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Home() {
         var minute by remember { mutableIntStateOf(0) }
-        LaunchedEffect(Unit) { while (true) { delay(60_000); minute++ } }
+        // While the app is open, it also redraws the widget every minute.
+        LaunchedEffect(Unit) { while (true) { delay(60_000); minute++; tick(applicationContext) } }
         val store = remember { Store(this) }
         val s = remember(version) { store.load() }
         var groups by remember { mutableStateOf(store.groups) }

@@ -36,7 +36,8 @@ fun bar(slots: List<Power>, marker: Int?): Bitmap {
 fun hhmm(t: ZonedDateTime): String = t.format(DateTimeFormatter.ofPattern("HH:mm"))
 fun stamp(t: Instant): String = t.atZone(KYIV).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
-data class Status(val power: Power, val title: String, val next: String)
+/** [what] is the next switch without the countdown, [until] is when it happens. */
+data class Status(val power: Power, val title: String, val next: String, val what: String = "", val until: ZonedDateTime? = null)
 
 fun status(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime = ZonedDateTime.now(KYIV)): Status {
     if (group.isEmpty()) return Status(Power.UNKNOWN, ctx.getString(R.string.choose_group), "")
@@ -61,5 +62,5 @@ fun status(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime = Zoned
         }, hhmm(at)
     )
     val m = Duration.between(now, at).toMinutes() + 1
-    return Status(power, title, what + " · " + ctx.getString(R.string.left, m / 60, m % 60))
+    return Status(power, title, what + " · " + ctx.getString(R.string.left, m / 60, m % 60), what, at)
 }

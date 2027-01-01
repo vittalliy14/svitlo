@@ -3,6 +3,8 @@ package ua.svitlo.app
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -15,8 +17,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -63,8 +63,9 @@ private fun Content(ctx: Context) {
         if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
         if (s != null && store.stale) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
         if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
-        LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            items(groups) { group ->
+        // A plain column: launchers refresh it more reliably than a scrolling list.
+        Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+            groups.take(4).forEach { group ->
                 val st = status(ctx, s, group, now)
                 val tint = ColorProvider(Color(color(st.power)))
                 Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -78,8 +79,10 @@ private fun Content(ctx: Context) {
                                 style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
                             Text(group, style = text)
                         }
-                        if (st.next.isNotEmpty()) Text(st.next, maxLines = if (wide) 1 else 2,
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
+                        if (st.until != null) {
+                            Text(st.what, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp))
+                            AndroidRemoteViews(countdown(ctx, st.until))
+                        }
                         if (wide && s != null) {
                             Spacer(GlanceModifier.height(3.dp))
                             Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -106,6 +109,14 @@ private fun Content(ctx: Context) {
         }
     }
 }
+
+/** The system itself counts this down every second, even while the app is not running. */
+private fun countdown(ctx: Context, until: ZonedDateTime): RemoteViews =
+    RemoteViews(ctx.packageName, R.layout.widget_timer).apply {
+        val base = SystemClock.elapsedRealtime() + until.toInstant().toEpochMilli() - System.currentTimeMillis()
+        setChronometerCountDown(R.id.timer, true)
+        setChronometer(R.id.timer, base, ctx.getString(R.string.timer_format), true)
+    }
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {

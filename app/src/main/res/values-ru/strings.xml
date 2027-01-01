@@ -39,4 +39,5 @@
     <string name="hours">%1$d ч</string>
     <string name="minutes">%1$d мин</string>
     <string name="emergency_short">Аварийные отключения</string>
+    <string name="timer_format" formatted="false">осталось %s</string>
 </resources>
