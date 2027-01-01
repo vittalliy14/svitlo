@@ -23,9 +23,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /** A map website shown inside the app; [cookies] is where its data is kept. */
-private class Site(val url: String, val cookies: String)
+/** [script] is a file in assets that is run on the loaded page. */
+private class Site(val url: String, val cookies: String, val script: String? = null)
 
-private val NEPTUN = Site("https://neptun.in.ua/", "neptun_cookies")
+private val NEPTUN = Site("https://neptun.in.ua/", "neptun_cookies", "neptun_hide.js")
 private val OFFICIAL = Site("https://map.ukrainealarm.com/", "map_cookies")
 
 /** The "Карта тривог" screen: Neptun, the official map, or the short one drawn by the app. */
@@ -132,6 +133,9 @@ private fun SiteMap(site: Site) {
 
                         override fun onPageFinished(view: WebView, url: String?) {
                             saveCookies(context, site)
+                            if (site.script != null && url?.startsWith(site.url) == true) view.evaluateJavascript(
+                                context.assets.open(site.script).bufferedReader().readText(), null
+                            )
                         }
 
                         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
