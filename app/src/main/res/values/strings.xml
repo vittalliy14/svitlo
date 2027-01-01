@@ -70,4 +70,43 @@
     <string name="cek">ЦЕК</string>
     <string name="voice">Голосове сповіщення про відключення</string>
     <string name="voice_failed">Не вдалося озвучити. Установіть українську мову в налаштуваннях телефону «Синтез мовлення».</string>
+    <string name="weather">Погода</string>
+    <string name="w_clear">Ясно</string>
+    <string name="w_partly">Мінлива хмарність</string>
+    <string name="w_overcast">Хмарно</string>
+    <string name="w_fog">Туман</string>
+    <string name="w_drizzle">Мряка</string>
+    <string name="w_rain">Дощ</string>
+    <string name="w_snow">Сніг</string>
+    <string name="w_storm">Гроза</string>
+    <string name="feels">Відчувається</string>
+    <string name="humidity">Вологість</string>
+    <string name="wind">Вітер</string>
+    <string name="wind_value">%1$d м/с</string>
+    <string name="weather_old">Немає зв’язку. Прогноз від %1$s</string>
+    <string name="weather_failed">Не вдалося завантажити погоду. Перевірте інтернет.</string>
+    <string-array name="city_names">
+        <item>Черкаси</item>
+        <item>Чернігів</item>
+        <item>Чернівці</item>
+        <item>Дніпро</item>
+        <item>Івано-Франківськ</item>
+        <item>Харків</item>
+        <item>Хмельницький</item>
+        <item>Кропивницький</item>
+        <item>Київ</item>
+        <item>Київ</item>
+        <item>Львів</item>
+        <item>Миколаїв</item>
+        <item>Одеса</item>
+        <item>Полтава</item>
+        <item>Рівне</item>
+        <item>Суми</item>
+        <item>Тернопіль</item>
+        <item>Вінниця</item>
+        <item>Луцьк</item>
+        <item>Ужгород</item>
+        <item>Запоріжжя</item>
+        <item>Житомир</item>
+    </string-array>
 </resources>

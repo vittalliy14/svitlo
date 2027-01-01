@@ -70,4 +70,43 @@
     <string name="cek">ЦЕК</string>
     <string name="voice">Голосовое уведомление об отключении</string>
     <string name="voice_failed">Не удалось озвучить. Установите украинский язык в настройках телефона «Синтез речи».</string>
+    <string name="weather">Погода</string>
+    <string name="w_clear">Ясно</string>
+    <string name="w_partly">Переменная облачность</string>
+    <string name="w_overcast">Пасмурно</string>
+    <string name="w_fog">Туман</string>
+    <string name="w_drizzle">Морось</string>
+    <string name="w_rain">Дождь</string>
+    <string name="w_snow">Снег</string>
+    <string name="w_storm">Гроза</string>
+    <string name="feels">Ощущается</string>
+    <string name="humidity">Влажность</string>
+    <string name="wind">Ветер</string>
+    <string name="wind_value">%1$d м/с</string>
+    <string name="weather_old">Нет связи. Прогноз от %1$s</string>
+    <string name="weather_failed">Не удалось загрузить погоду. Проверьте интернет.</string>
+    <string-array name="city_names">
+        <item>Черкассы</item>
+        <item>Чернигов</item>
+        <item>Черновцы</item>
+        <item>Днепр</item>
+        <item>Ивано-Франковск</item>
+        <item>Харьков</item>
+        <item>Хмельницкий</item>
+        <item>Кропивницкий</item>
+        <item>Киев</item>
+        <item>Киев</item>
+        <item>Львов</item>
+        <item>Николаев</item>
+        <item>Одесса</item>
+        <item>Полтава</item>
+        <item>Ровно</item>
+        <item>Сумы</item>
+        <item>Тернополь</item>
+        <item>Винница</item>
+        <item>Луцк</item>
+        <item>Ужгород</item>
+        <item>Запорожье</item>
+        <item>Житомир</item>
+    </string-array>
 </resources>

@@ -77,7 +77,12 @@ class MainActivity : ComponentActivity() {
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                 }
-                listOf(R.string.home to R.drawable.ic_home, R.string.info to R.drawable.ic_info).forEachIndexed { i, (label, icon) ->
+                // Screen number, title, icon.
+                listOf(
+                    Triple(0, R.string.home, R.drawable.ic_home),
+                    Triple(2, R.string.weather, R.drawable.ic_weather),
+                    Triple(1, R.string.info, R.drawable.ic_info)
+                ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
                         label = { Text(stringResource(label)) },
                         icon = { Icon(painterResource(icon), null) },
@@ -93,10 +98,14 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(if (tab == 0) R.string.home else R.string.info),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                 }
-                if (tab == 0) Home() else Info()
+                when (tab) {
+                    0 -> Home()
+                    2 -> WeatherScreen(Store(this@MainActivity).region)
+                    else -> Info()
+                }
             }
         }
     }
