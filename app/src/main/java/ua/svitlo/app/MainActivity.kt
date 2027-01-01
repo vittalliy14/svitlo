@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (icon != null) {
                         Spacer(Modifier.width(8.dp))
-                        Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color(color(st.power)))
+                        Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.Unspecified)
                     }
                 }
                 if (st.next.isNotEmpty()) Text(st.next)
