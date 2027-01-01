@@ -10,8 +10,8 @@ android {
         applicationId = "ua.svitlo.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51
-        versionName = "1.50"
+        versionCode = 52
+        versionName = "1.51"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
@@ -40,6 +41,8 @@ import java.time.ZonedDateTime
 class MainActivity : ComponentActivity() {
     private var version by mutableIntStateOf(0)
     private var failed by mutableStateOf(false)
+    /** The spinner of the swipe down on Home. */
+    private var refreshing by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             failed = !withContext(Dispatchers.IO) { Store(applicationContext).refresh() }
             version++
+            refreshing = false
             tick(applicationContext)
         }
     }
@@ -126,6 +130,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Home(onInfo: () -> Unit) {
         var minute by remember { mutableIntStateOf(0) }
@@ -146,84 +151,88 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch { tick(applicationContext) }
         }
 
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val names = resources.getStringArray(R.array.region_names)
-            val collator = remember { java.text.Collator.getInstance(java.util.Locale("uk", "UA")) }
-            Box {
-                OutlinedButton(onClick = { regionOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.region, names[REGIONS.indexOf(region)]) + "  ▾")
+        // Swiping down from the top loads the schedule again.
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { refreshing = true; refresh() },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val names = resources.getStringArray(R.array.region_names)
+                val collator = remember { java.text.Collator.getInstance(java.util.Locale("uk", "UA")) }
+                Box {
+                    OutlinedButton(onClick = { regionOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.region, names[REGIONS.indexOf(region)]) + "  ▾")
+                    }
+                    DropdownMenu(regionOpen, onDismissRequest = { regionOpen = false }) {
+                        REGIONS.indices.sortedWith { a, b -> collator.compare(names[a], names[b]) }.forEach { i ->
+                            DropdownMenuItem(
+                                text = { Text((if (REGIONS[i] == region) "✓ " else "") + names[i]) },
+                                onClick = {
+                                    regionOpen = false
+                                    store.region = REGIONS[i]
+                                    region = REGIONS[i]
+                                    groups = store.groups
+                                    refresh()
+                                }
+                            )
+                        }
+                    }
                 }
-                DropdownMenu(regionOpen, onDismissRequest = { regionOpen = false }) {
-                    REGIONS.indices.sortedWith { a, b -> collator.compare(names[a], names[b]) }.forEach { i ->
-                        DropdownMenuItem(
-                            text = { Text((if (REGIONS[i] == region) "✓ " else "") + names[i]) },
+                if (region == "dnipro") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(false to R.string.dtek, true to R.string.cek).forEach { (value, label) ->
+                        FilterChip(
+                            selected = cek == value,
                             onClick = {
-                                regionOpen = false
-                                store.region = REGIONS[i]
-                                region = REGIONS[i]
-                                groups = store.groups
-                                refresh()
-                            }
+                                if (cek != value) {
+                                    store.cek = value
+                                    cek = value
+                                    groups = store.groups
+                                    refresh()
+                                }
+                            },
+                            label = { Text(stringResource(label)) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
-            }
-            if (region == "dnipro") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false to R.string.dtek, true to R.string.cek).forEach { (value, label) ->
-                    FilterChip(
-                        selected = cek == value,
-                        onClick = {
-                            if (cek != value) {
-                                store.cek = value
-                                cek = value
-                                groups = store.groups
-                                refresh()
-                            }
-                        },
-                        label = { Text(stringResource(label)) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
-            if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
-            s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
+                if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
+                if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
+                s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
 
-            groups.forEach { group ->
-                key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
-            }
-
-            Box {
-                Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.add_group))
+                groups.forEach { group ->
+                    key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
-                DropdownMenu(open, onDismissRequest = { open = false }) {
-                    (s?.groups() ?: when {
-                        region != "dnipro" -> emptyList()
-                        cek -> (1..6).flatMap { listOf("$it.1", "$it.2") }
-                        else -> (1..18).map { "$it.1" }
-                    }).forEach { g ->
-                        DropdownMenuItem(
-                            text = { Text((if (g in groups) "✓ " else "") + getString(R.string.group, g)) },
-                            onClick = { save(if (g in groups) groups - g else groups + g); open = false }
-                        )
+
+                Box {
+                    Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.add_group))
+                    }
+                    DropdownMenu(open, onDismissRequest = { open = false }) {
+                        (s?.groups() ?: when {
+                            region != "dnipro" -> emptyList()
+                            cek -> (1..6).flatMap { listOf("$it.1", "$it.2") }
+                            else -> (1..18).map { "$it.1" }
+                        }).forEach { g ->
+                            DropdownMenuItem(
+                                text = { Text((if (g in groups) "✓ " else "") + getString(R.string.group, g)) },
+                                onClick = { save(if (g in groups) groups - g else groups + g); open = false }
+                            )
+                        }
                     }
                 }
+                if (s != null) {
+                    val updated = s.sourceUpdated.atZone(KYIV)
+                    Text(stringResource(R.string.source_time, fullDay(updated.toLocalDate()) + " " + hhmm(updated)),
+                        Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+                // A small link to the Info page.
+                Text(stringResource(R.string.developer_link),
+                    Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             }
-            OutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.refresh))
-            }
-            if (s != null) {
-                val updated = s.sourceUpdated.atZone(KYIV)
-                Text(stringResource(R.string.source_time, fullDay(updated.toLocalDate()) + " " + hhmm(updated)),
-                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            }
-            // A small link to the Info page.
-            Text(stringResource(R.string.developer_link),
-                Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
-                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         }
     }
 
