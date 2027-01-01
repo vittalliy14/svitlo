@@ -100,6 +100,14 @@ class MainActivity : ComponentActivity() {
                     }
                     Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
+                    // Quick switch between the schedules and the weather.
+                    if (tab != 1) {
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { tab = if (tab == 0) 2 else 0 }) {
+                            Text(stringResource(if (tab == 0) R.string.weather else R.string.home),
+                                style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
                 when (tab) {
                     0 -> Home()
