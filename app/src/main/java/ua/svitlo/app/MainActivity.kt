@@ -245,16 +245,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
                     val icon = when (st.power) {
                         Power.ON -> R.drawable.ic_light_on
                         Power.OFF -> R.drawable.ic_light_off
                         else -> null
                     }
                     if (icon != null) {
-                        Spacer(Modifier.width(8.dp))
                         Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.Unspecified)
+                        Spacer(Modifier.width(8.dp))
                     }
+                    Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
                 }
                 if (st.next.isNotEmpty()) Text(st.next, style = MaterialTheme.typography.bodyMedium)
                 if (s != null) {
