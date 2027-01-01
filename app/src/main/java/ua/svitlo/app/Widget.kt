@@ -114,7 +114,7 @@ class RefreshAction : ActionCallback {
     }
 }
 
-class SvitloReceiver : GlanceAppWidgetReceiver() {
+class XSvitloReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = SvitloWidget()
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
