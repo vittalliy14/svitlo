@@ -135,7 +135,7 @@ private fun Days(days: List<DayForecast>) {
     if (days.isEmpty()) return
     val low = days.minOf { it.min }
     val span = (days.maxOf { it.max } - low).coerceAtLeast(1).toFloat()
-    val locale = LocalContext.current.resources.configuration.locales[0]
+    val locale = java.util.Locale("uk", "UA")
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             days.forEach { d ->

@@ -109,4 +109,7 @@
         <item>Запоріжжя</item>
         <item>Житомир</item>
     </string-array>
+    <string name="alarm_map">Карта тривог</string>
+    <string name="map_failed">Не вдалося завантажити карту. Перевірте інтернет.</string>
+    <string name="map_warning">Карта не замінює сигнал тривоги. Чуєте сирену — прямуйте в укриття.</string>
 </resources>

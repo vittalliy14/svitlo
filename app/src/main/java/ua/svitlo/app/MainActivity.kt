@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
                 listOf(
                     Triple(0, R.string.home, R.drawable.ic_home),
                     Triple(2, R.string.weather, R.drawable.ic_weather),
+                    Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
@@ -98,10 +99,10 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                     // Quick switch between the schedules and the weather.
-                    if (tab != 1) {
+                    if (tab == 0 || tab == 2) {
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { tab = if (tab == 0) 2 else 0 }) {
                             Text(stringResource(if (tab == 0) R.string.weather else R.string.home),
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
                 when (tab) {
                     0 -> Home()
                     2 -> WeatherScreen(Store(this@MainActivity).region)
+                    3 -> AlarmMapScreen()
                     else -> Info()
                 }
             }
@@ -144,7 +146,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val names = resources.getStringArray(R.array.region_names)
-            val collator = remember { java.text.Collator.getInstance(resources.configuration.locales[0]) }
+            val collator = remember { java.text.Collator.getInstance(java.util.Locale("uk", "UA")) }
             Box {
                 OutlinedButton(onClick = { regionOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.region, names[REGIONS.indexOf(region)]) + "  ▾")
