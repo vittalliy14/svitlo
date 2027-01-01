@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -112,7 +114,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 when (tab) {
-                    0 -> Home()
+                    0 -> Home(onInfo = { tab = 1 })
                     2 -> WeatherScreen(Store(this@MainActivity).region)
                     3 -> AlarmsScreen(onThreats = { tab = 4 })
                     4 -> ThreatsScreen()
@@ -123,7 +125,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Home() {
+    private fun Home(onInfo: () -> Unit) {
         var minute by remember { mutableIntStateOf(0) }
         // While the app is open, it also redraws the widget every minute.
         LaunchedEffect(Unit) { while (true) { delay(60_000); minute++; tick(applicationContext) } }
@@ -231,7 +233,15 @@ class MainActivity : ComponentActivity() {
             OutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.refresh))
             }
-            if (s != null) Text(stringResource(R.string.source_time, stamp(s.sourceUpdated)), style = MaterialTheme.typography.bodySmall)
+            if (s != null) {
+                val updated = s.sourceUpdated.atZone(KYIV)
+                Text(stringResource(R.string.source_time, fullDay(updated.toLocalDate()) + " " + hhmm(updated)),
+                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+            // A small link to the Info page.
+            Text(stringResource(R.string.developer_link),
+                Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         }
     }
 
