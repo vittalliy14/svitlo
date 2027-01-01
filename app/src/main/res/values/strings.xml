@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Світло</string>
+    <string name="app_name">xsvitlo</string>
     <string name="choose_group">Оберіть чергу</string>
     <string name="group">Черга %1$s</string>
     <string name="on">Світло є</string>
@@ -22,11 +22,15 @@
     <string name="info">Інформація</string>
     <string name="add_group">+ Додати або прибрати чергу</string>
     <string name="remove">Прибрати</string>
-    <string name="details">Докладно</string>
     <string name="hide">Згорнути</string>
     <string name="no_groups">Додайте одну або кілька черг</string>
     <string name="version">Версія: %1$s</string>
     <string name="developer">Розробник: %1$s</string>
     <string name="about">Графіки відключень для Дніпропетровської області. Неофіційний застосунок, не пов’язаний з ДТЕК. Дані: проєкт outage-data-ua. Графік не підтверджує фактичну наявність світла.</string>
     <string name="menu">Меню</string>
+    <string name="now">Зараз %1$s</string>
+    <string name="no_outages">Відключень у графіку немає</string>
+    <string name="show_tomorrow">Показати завтра</string>
+    <string name="length">%1$d год %2$d хв</string>
+    <string name="outages">Відключення: %1$s</string>
 </resources>

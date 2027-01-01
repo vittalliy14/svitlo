@@ -3,10 +3,16 @@ package ua.svitlo.app
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Paint
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,8 +24,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -158,19 +162,59 @@ class MainActivity : ComponentActivity() {
                 if (st.next.isNotEmpty()) Text(st.next)
                 if (s != null) {
                     val today = now.toLocalDate()
-                    Image(bar(s.slots(group, today), now.hour * 2 + now.minute / 30).asImageBitmap(), null,
-                        Modifier.fillMaxWidth().height(28.dp), contentScale = ContentScale.FillBounds)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("00", "06", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.labelSmall) }
-                    }
+                    val slots = s.slots(group, today)
+                    if (slots.any { it != Power.UNKNOWN }) Timeline(slots, now)
+                    Day(R.string.today, s, group, today)
                     TextButton(onClick = { expanded = !expanded }) {
-                        Text(stringResource(if (expanded) R.string.hide else R.string.details))
+                        Text(stringResource(if (expanded) R.string.hide else R.string.show_tomorrow))
                     }
                     if (expanded) {
-                        Day(R.string.today, s, group, today)
+                        val tomorrow = s.slots(group, today.plusDays(1))
+                        if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null)
                         Day(R.string.tomorrow, s, group, today.plusDays(1))
                     }
                 }
+            }
+        }
+    }
+
+    /** Day bar with the exact time written under every switch; [now] adds the current-time marker. */
+    @Composable
+    private fun Timeline(slots: List<Power>, now: ZonedDateTime?) {
+        val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
+        val nowText = now?.let { getString(R.string.now, hhmm(it)) }
+        Canvas(Modifier.fillMaxWidth().height(100.dp)) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
+            val native = drawContext.canvas.nativeCanvas
+            val step = size.width / slots.size
+            val top = 22.dp.toPx()
+            val barHeight = 30.dp.toPx()
+            val bottom = top + barHeight
+            fun left(x: Float, w: Float) = (x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+
+            slots.forEachIndexed { i, p ->
+                drawRect(Color(color(p)), Offset(i * step, top), Size(step + 1f, barHeight))
+            }
+
+            // Labels go to the first of three rows where they do not overlap.
+            val rowEnd = FloatArray(3) { -1000f }
+            val switches = listOf(0) + (1 until slots.size).filter { slots[it] != slots[it - 1] } + slots.size
+            for (i in switches) {
+                val label = slotTime(i)
+                val w = paint.measureText(label)
+                val x = i * step
+                val start = left(x, w)
+                val row = rowEnd.indices.firstOrNull { start > rowEnd[it] + 6.dp.toPx() } ?: 2
+                rowEnd[row] = start + w
+                val y = bottom + 16.dp.toPx() * (row + 1)
+                drawLine(Color(textColor), Offset(x, bottom), Offset(x, bottom + 4.dp.toPx()), 1.dp.toPx())
+                native.drawText(label, start, y, paint)
+            }
+
+            if (now != null && nowText != null) {
+                val x = (now.hour * 60 + now.minute) / 1440f * size.width
+                drawLine(Color(0xFF2962FF), Offset(x, top - 4.dp.toPx()), Offset(x, bottom + 2.dp.toPx()), 3.dp.toPx())
+                native.drawText(nowText, left(x, paint.measureText(nowText)), 14.dp.toPx(), paint)
             }
         }
     }
@@ -183,17 +227,13 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.unknown))
             return
         }
-        var start = 0
-        for (i in 1..48) {
-            if (i == 48 || slots[i] != slots[start]) {
-                val label = stringResource(when (slots[start]) {
-                    Power.ON -> R.string.on; Power.OFF -> R.string.off
-                    Power.MAYBE -> R.string.maybe; Power.UNKNOWN -> R.string.unknown
-                })
-                fun t(n: Int) = "%02d:%02d".format(n / 2, n % 2 * 30)
-                Text("${t(start)}–${t(i)}  $label", color = Color(color(slots[start])))
-                start = i
-            }
+        val list = periods(slots)
+        if (list.isEmpty()) Text(stringResource(R.string.no_outages), color = Color(color(Power.ON)))
+        list.forEach {
+            val name = stringResource(if (it.power == Power.OFF) R.string.off else R.string.maybe)
+            val minutes = (it.to - it.from) * 30
+            Text("${slotTime(it.from)} – ${slotTime(it.to)}  ·  $name  ·  " + stringResource(R.string.length, minutes / 60, minutes % 60),
+                color = Color(color(it.power)), style = MaterialTheme.typography.bodyLarge)
         }
     }
 

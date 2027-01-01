@@ -66,6 +66,9 @@ private fun Content(ctx: Context) {
                             contentScale = ContentScale.FillBounds,
                             modifier = GlanceModifier.fillMaxWidth().height(14.dp)
                         )
+                        val off = periods(s.slots(group, now.toLocalDate()))
+                            .joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
+                        if (off.isNotEmpty()) Text(ctx.getString(R.string.outages, off), style = text, maxLines = 2)
                     }
                 }
             }

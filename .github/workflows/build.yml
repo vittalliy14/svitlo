@@ -28,6 +28,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$SIGNER" sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias svitlo --ks-pass pass:svitlo-key --key-pass pass:svitlo-key "$APK"
           "$SIGNER" verify "$APK"
-      - run: gh release create "v${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --title "Svitlo ${{ github.run_number }}"
+      - run: cp app/build/outputs/apk/debug/app-debug.apk xsvitlo.apk
+      - run: gh release create "v${{ github.run_number }}" xsvitlo.apk --title "xsvitlo ${{ github.run_number }}"
         env:
           GH_TOKEN: ${{ github.token }}

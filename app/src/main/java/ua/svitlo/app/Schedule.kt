@@ -12,6 +12,23 @@ enum class Power { ON, OFF, MAYBE, UNKNOWN }
 val KYIV: ZoneId = runCatching { ZoneId.of("Europe/Kyiv") }.getOrElse { ZoneId.of("Europe/Kiev") }
 
 /** days: date -> group -> 48 half-hour slots */
+/** A run of half-hour slots without power or with a possible outage; [from] and [to] are slot indexes 0..48. */
+data class Period(val from: Int, val to: Int, val power: Power)
+
+fun periods(slots: List<Power>): List<Period> {
+    val result = mutableListOf<Period>()
+    var start = 0
+    for (i in 1..slots.size) {
+        if (i == slots.size || slots[i] != slots[start]) {
+            if (slots[start] == Power.OFF || slots[start] == Power.MAYBE) result += Period(start, i, slots[start])
+            start = i
+        }
+    }
+    return result
+}
+
+fun slotTime(n: Int): String = "%02d:%02d".format(n / 2, n % 2 * 30)
+
 data class Schedule(
     val days: Map<LocalDate, Map<String, List<Power>>>,
     val sourceUpdated: Instant,

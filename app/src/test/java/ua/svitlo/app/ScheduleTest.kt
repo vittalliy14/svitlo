@@ -16,6 +16,15 @@ class ScheduleTest {
         assertEquals(Power.OFF, s.at("3.1", at(23, 59)))
     }
 
+    @Test fun outagePeriods() {
+        assertEquals(
+            listOf(Period(12, 20, Power.OFF), Period(40, 48, Power.OFF)),
+            periods(s.slots("3.1", LocalDate.of(2027, 1, 1)))
+        )
+        assertEquals("16:30", slotTime(33))
+        assertEquals("24:00", slotTime(48))
+    }
+
     @Test fun halfHour() {
         assertEquals(Power.ON, s.at("1.1", at(16, 29)))
         assertEquals(Power.OFF, s.at("1.1", at(16, 30)))
