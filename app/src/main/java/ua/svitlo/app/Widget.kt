@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -93,42 +94,40 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                     style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
                 Text(if (wide) ctx.getString(R.string.group, group) else group, style = bold)
             }
-            if (st.until != null) AndroidRemoteViews(countdown(ctx, st), GlanceModifier.fillMaxWidth())
-            if (s != null) {
-                val slots = s.slots(group, now.toLocalDate())
-                Column(GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
-                    Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Image(
-                            ImageProvider(chart(slots, now.hour * 2 + now.minute / 30, ctx.getColor(R.color.widget_text))),
-                            contentDescription = st.title,
-                            contentScale = ContentScale.Fit,
-                            modifier = GlanceModifier.fillMaxWidth().height(28.dp)
-                        )
-                        if (s.emergency) Text(
-                            "⚠ " + ctx.getString(R.string.emergency_short), maxLines = 1,
-                            modifier = GlanceModifier.background(Color(0xE6000000)).cornerRadius(6.dp).padding(horizontal = 6.dp),
-                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
-                val list = periods(slots)
-                val times = list.joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
-                if (times.isNotEmpty()) Text(ctx.getString(R.string.outages, times), maxLines = 2, style = main)
-            }
+            // Countdown, chart and outage list are one native layout.
+            AndroidRemoteViews(details(ctx, s, group, now, st), GlanceModifier.fillMaxWidth())
         }
     }
 }
 
-/** The system itself counts this down every second, even while the app is not running. */
-private fun countdown(ctx: Context, st: Status): RemoteViews =
-    RemoteViews(ctx.packageName, R.layout.widget_timer).apply {
-        val until = st.until!!
-        // The long "schedule known only until" text would not fit beside the countdown.
-        val unknown = st.what == ctx.getString(R.string.next_unknown, hhmm(until))
-        setTextViewText(R.id.what, if (unknown) ctx.getString(R.string.widget_until, hhmm(until)) else st.what)
-        val base = SystemClock.elapsedRealtime() + until.toInstant().toEpochMilli() - System.currentTimeMillis()
-        setChronometerCountDown(R.id.timer, true)
-        setChronometer(R.id.timer, base, ctx.getString(R.string.timer_format), true)
+/** The system itself counts the time down every second, even while the app is not running. */
+private fun details(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime, st: Status): RemoteViews =
+    RemoteViews(ctx.packageName, R.layout.widget_details).apply {
+        val until = st.until
+        if (until == null) {
+            setViewVisibility(R.id.switch_row, View.GONE)
+        } else {
+            // The long "schedule known only until" text would not fit beside the countdown.
+            val unknown = st.what == ctx.getString(R.string.next_unknown, hhmm(until))
+            setTextViewText(R.id.what, if (unknown) ctx.getString(R.string.widget_until, hhmm(until)) else st.what)
+            val base = SystemClock.elapsedRealtime() + until.toInstant().toEpochMilli() - System.currentTimeMillis()
+            setChronometerCountDown(R.id.timer, true)
+            setChronometer(R.id.timer, base, ctx.getString(R.string.timer_format), true)
+        }
+        if (s == null) return@apply
+        val slots = s.slots(group, now.toLocalDate())
+        setImageViewBitmap(R.id.chart, chart(slots, now.hour * 2 + now.minute / 30, ctx.getColor(R.color.widget_text)))
+        setContentDescription(R.id.chart, st.title)
+        setViewVisibility(R.id.chart_box, View.VISIBLE)
+        if (s.emergency) {
+            setTextViewText(R.id.emergency, "⚠ " + ctx.getString(R.string.emergency_short))
+            setViewVisibility(R.id.emergency, View.VISIBLE)
+        }
+        val times = periods(slots).joinToString(", ") { slotTime(it.from) + "–" + slotTime(it.to) }
+        if (times.isNotEmpty()) {
+            setTextViewText(R.id.outages, ctx.getString(R.string.outages, times))
+            setViewVisibility(R.id.outages, View.VISIBLE)
+        }
     }
 
 class RefreshAction : ActionCallback {
