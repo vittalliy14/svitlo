@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
         val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
         val nowText = now?.let { getString(R.string.now, hhmm(it)) }
         val emergencyText = if (emergency) "⚠ " + getString(R.string.emergency_short) else null
-        Canvas(Modifier.fillMaxWidth().height(76.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(72.dp)) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
             val native = drawContext.canvas.nativeCanvas
             val step = size.width / slots.size
@@ -222,10 +222,7 @@ class MainActivity : ComponentActivity() {
                 limit = starts[n] - gap
             }
             labels.forEachIndexed { n, label ->
-                // A slanted tick links a moved label to its place on the bar.
-                drawLine(Color(textColor), Offset(switches[n] * step, bottom),
-                    Offset(starts[n] + widths[n] / 2, bottom + 6.dp.toPx()), 1.dp.toPx())
-                native.drawText(label, starts[n], bottom + 19.dp.toPx(), small)
+                native.drawText(label, starts[n], bottom + 16.dp.toPx(), small)
             }
 
             if (now != null && nowText != null) {
