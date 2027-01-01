@@ -3,6 +3,7 @@ package ua.svitlo.app
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -13,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -21,6 +23,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 
 /** A map website shown inside the app; [cookies] is where its data is kept. */
 /** [script] is a file in assets that is run on the loaded page. */
@@ -93,6 +96,19 @@ private fun SiteMap(site: Site) {
     val ctx = LocalContext.current
     var view by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    // A page with a script stays covered until the script reports that it has finished.
+    var ready by remember { mutableStateOf(site.script == null) }
+    var load by remember { mutableIntStateOf(0) }
+    LaunchedEffect(load) {
+        if (site.script == null) return@LaunchedEffect
+        // No longer than 15 seconds: a map without TV mode is better than no map.
+        repeat(50) {
+            delay(300)
+            view?.evaluateJavascript("window.xsvitloReady === true") { if (it == "true") ready = true }
+            if (ready) return@LaunchedEffect
+        }
+        ready = true
+    }
     // The phone's Back returns from the sign-in pages to the map.
     BackHandler(enabled = canGoBack) { view?.goBack() }
     // Saves when the app is minimised or closed from the recent apps list.
@@ -106,49 +122,62 @@ private fun SiteMap(site: Site) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            factory = { context ->
-                WebView(context).apply {
-                    // Without an explicit size the page sees a window of zero height and draws no map.
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.useWideViewPort = true
-                    settings.loadWithOverviewMode = true
-                    settings.builtInZoomControls = true
-                    settings.displayZoomControls = false
-                    settings.allowFileAccess = false
-                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                            val url = request.url
-                            val web = url.scheme == "https" || url.scheme == "http"
-                            if (web && url.host?.endsWith("diia.app") != true) return false
-                            openOutside(context, url)
-                            return true
-                        }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { context ->
+                    WebView(context).apply {
+                        // Without an explicit size the page sees a window of zero height and draws no map.
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
+                        settings.builtInZoomControls = true
+                        settings.displayZoomControls = false
+                        settings.allowFileAccess = false
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                val url = request.url
+                                val web = url.scheme == "https" || url.scheme == "http"
+                                if (web && url.host?.endsWith("diia.app") != true) return false
+                                openOutside(context, url)
+                                return true
+                            }
 
-                        override fun onPageFinished(view: WebView, url: String?) {
-                            saveCookies(context, site)
-                            if (site.script != null && url?.startsWith(site.url) == true) view.evaluateJavascript(
-                                context.assets.open(site.script).bufferedReader().readText(), null
-                            )
-                        }
+                            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                                if (site.script != null) { ready = false; load++ }
+                            }
 
-                        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-                            canGoBack = view.canGoBack()
+                            override fun onPageFinished(view: WebView, url: String?) {
+                                saveCookies(context, site)
+                                if (site.script != null && url?.startsWith(site.url) == true) view.evaluateJavascript(
+                                    context.assets.open(site.script).bufferedReader().readText(), null
+                                )
+                            }
+
+                            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                                canGoBack = view.canGoBack()
+                            }
                         }
+                        restoreCookies(context, site)
+                        loadUrl(site.url)
+                        view = this
                     }
-                    restoreCookies(context, site)
-                    loadUrl(site.url)
-                    view = this
+                },
+                onRelease = { saveCookies(it.context, site); it.destroy() }
+            )
+            if (!ready) Surface(Modifier.fillMaxSize()) {
+                Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.map_loading))
                 }
-            },
-            onRelease = { saveCookies(it.context, site); it.destroy() }
-        )
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { view?.loadUrl(site.url) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.refresh))

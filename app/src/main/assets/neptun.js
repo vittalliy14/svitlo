@@ -70,19 +70,24 @@
     return best;
   }
 
+  // The app keeps the page covered until this is set.
+  function ready() { setTimeout(function () { window.xsvitloReady = true; }, 800); }
+
   function step() {
     var item = tvItem();
-    if (item) { item.click(); return; }
+    if (item) { item.click(); ready(); return; }
     // The menu did not offer TV mode: close it and stop rather than press other things.
     if (opened && ++opened > 4) {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      ready();
       return;
     }
     if (!opened) {
       var button = toolsButton();
       if (button) { opened = 1; button.click(); }
     }
-    if (++tries < 40) setTimeout(step, 500);
+    if (++tries < 20) setTimeout(step, 500);
+    else ready();
   }
 
   // Gives the map and its buttons time to appear.
