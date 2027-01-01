@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
                         Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.Unspecified)
                     }
                 }
-                if (st.next.isNotEmpty()) Text(st.next)
+                if (st.next.isNotEmpty()) Text(st.next, style = MaterialTheme.typography.bodyMedium)
                 if (s != null) {
                     val today = now.toLocalDate()
                     val slots = s.slots(group, today)
@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (todayOpen) Day(s, group, today)
                     if (expanded) {
-                        Text(stringResource(R.string.tomorrow) + " (" + day(today.plusDays(1)) + ")", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.tomorrow) + " " + fullDay(today.plusDays(1)), style = MaterialTheme.typography.labelMedium)
                         val tomorrow = s.slots(group, today.plusDays(1))
                         if (tomorrow.any { it != Power.UNKNOWN }) Timeline(tomorrow, null, false)
                         Day(s, group, today.plusDays(1))

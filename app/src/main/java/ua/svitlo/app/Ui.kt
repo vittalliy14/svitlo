@@ -52,6 +52,7 @@ fun chart(slots: List<Power>, marker: Int, textColor: Int): Bitmap {
 
 fun hhmm(t: ZonedDateTime): String = t.format(DateTimeFormatter.ofPattern("HH:mm"))
 fun day(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern("dd.MM"))
+fun fullDay(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
 fun stamp(t: Instant): String = t.atZone(KYIV).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 /** [what] is the next switch without the countdown, [until] is when it happens. */
