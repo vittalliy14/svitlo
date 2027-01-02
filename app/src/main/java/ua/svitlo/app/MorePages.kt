@@ -3,7 +3,9 @@ package ua.svitlo.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -386,7 +389,8 @@ fun UpdateScreen() {
 @Composable
 fun DownloadCard(release: Pair<Int, String>) {
     val ctx = LocalContext.current
-    AccentCard(spacing = 8.dp) {
+    // A red frame so that a new version is not overlooked.
+    AccentCard(Modifier.border(3.dp, Color(0xFFD6360F), RoundedCornerShape(18.dp)), spacing = 8.dp) {
         Text("Вийшла нова версія: XSvitlo ${release.first}", style = MaterialTheme.typography.titleMedium)
         Button(onClick = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(release.second))) },
             modifier = Modifier.fillMaxWidth()) { Text("Завантажити") }
