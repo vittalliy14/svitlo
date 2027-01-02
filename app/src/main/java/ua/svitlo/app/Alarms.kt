@@ -26,7 +26,7 @@ fun loadAlarms(): Map<String, Boolean>? = runCatching {
     c.useCaches = false
     try {
         check(c.responseCode == 200)
-        parseAlarms(c.inputStream.bufferedReader().readText())
+        parseAlarms(c.inputStream.readLimited())
     } finally { c.disconnect() }
 }.getOrNull()
 

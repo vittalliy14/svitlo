@@ -68,7 +68,7 @@ fun loadWeather(ctx: Context, region: String): Boolean = runCatching {
     c.readTimeout = 15000
     val text = try {
         check(c.responseCode == 200)
-        c.inputStream.bufferedReader().readText()
+        c.inputStream.readLimited()
     } finally { c.disconnect() }
     Weather.parse(text, LocalDateTime.now(KYIV))
     weatherFile(ctx, region).writeText(text)

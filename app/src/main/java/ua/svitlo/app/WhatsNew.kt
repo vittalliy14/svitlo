@@ -20,7 +20,7 @@ private fun loadNotes(): String? = runCatching {
     c.readTimeout = 10000
     try {
         check(c.responseCode == 200)
-        newestNotes(c.inputStream.bufferedReader().readText())
+        newestNotes(c.inputStream.readLimited())
     } finally { c.disconnect() }
 }.getOrNull()
 

@@ -86,6 +86,8 @@ private fun openOutside(ctx: Context, url: Uri) {
             addCategory(Intent.CATEGORY_BROWSABLE)
             component = null
             selector = null
+            // Nor may it pass flags that would hand over access to the app's files.
+            flags = 0
         } else Intent(Intent.ACTION_VIEW, url)
         ctx.startActivity(intent)
     }
@@ -139,6 +141,9 @@ private fun SiteMap(site: Site, onThreats: () -> Unit) {
                         settings.builtInZoomControls = true
                         settings.displayZoomControls = false
                         settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        // The map sites are never told where the phone is.
+                        settings.setGeolocationEnabled(false)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

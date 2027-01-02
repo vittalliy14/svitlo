@@ -130,7 +130,7 @@ class Store(context: Context) {
         c.useCaches = false
         val text = try {
             check(c.responseCode == 200)
-            c.inputStream.bufferedReader().readText()
+            c.inputStream.readLimited()
         } finally { c.disconnect() }
         Schedule.parse(text)
         File(dir, "$source.json").writeText(text)

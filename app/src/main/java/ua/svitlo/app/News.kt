@@ -46,6 +46,8 @@ fun newsUrl(region: String): String {
 }
 
 fun parseNews(xml: String): List<News> {
+    // A feed needs no document type; without one no entities can be declared.
+    require(!xml.contains("<!DOCTYPE", ignoreCase = true)) { "unexpected document type" }
     val items = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         .parse(xml.byteInputStream()).getElementsByTagName("item")
     return (0 until items.length).mapNotNull { i ->
@@ -78,6 +80,6 @@ fun loadNews(region: String): List<News>? = runCatching {
     c.useCaches = false
     try {
         check(c.responseCode == 200)
-        latestNews(parseNews(c.inputStream.bufferedReader().readText()), Instant.now())
+        latestNews(parseNews(c.inputStream.readLimited()), Instant.now())
     } finally { c.disconnect() }
 }.getOrNull()
