@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
                     Triple(7, R.string.bag, R.drawable.ic_bag),
                     Triple(8, R.string.calls, R.drawable.ic_phone),
                     Triple(9, R.string.safe, R.drawable.ic_safe),
+                    Triple(15, R.string.psych, R.drawable.ic_mind),
                     Triple(12, R.string.first_aid, R.drawable.ic_aid),
                     Triple(13, R.string.outage_safety, R.drawable.ic_shield),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
@@ -163,7 +164,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 10 -> R.string.shelter; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 10 -> R.string.shelter; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; 15 -> R.string.psych; else -> R.string.info }),
                         // A long name goes on two lines in smaller letters.
                         style = if (tab == 11) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         maxLines = 2,
@@ -189,6 +190,7 @@ class MainActivity : ComponentActivity() {
                     12 -> FirstAidScreen()
                     13 -> OutageSafetyScreen()
                     14 -> UpdateScreen()
+                    15 -> PsychScreen()
                     else -> Info()
                 } }
             }

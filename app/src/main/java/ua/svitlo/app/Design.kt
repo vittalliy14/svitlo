@@ -42,6 +42,7 @@ private fun page(tab: Int): PageStyle = when (tab) {
     12 -> PageStyle(Color(0xFFFF8FA3), Color(0xFFA3244A), R.drawable.ic_aid, "Перша допомога", "Що робити до приїзду медиків")
     13 -> PageStyle(Color(0xFFFFD54F), Color(0xFF7A5C00), R.drawable.ic_shield, "Без світла, але безпечно", "Прості правила на час відключень")
     14 -> PageStyle(Color(0xFF8FE3A5), Color(0xFF1B6B3A), R.drawable.ic_update, "Оновлення", "Нові версії застосунку")
+    15 -> PageStyle(Color(0xFFF4A3D4), Color(0xFF8E2F6B), R.drawable.ic_mind, "Ви не самі", "Як впоратися з тривогою та депресією")
     else -> PageStyle(Color(0xFFD3A6FF), Color(0xFF6E35A8), R.drawable.ic_bolt, "XSvitlo", "Про застосунок")
 }
 
