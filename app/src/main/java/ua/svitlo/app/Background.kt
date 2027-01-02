@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit
 
 val REDRAW = longPreferencesKey("redraw")
 
+private data class Watched(val source: String, val schedule: Schedule, val groups: List<String>)
+
 /** Update widget, send a due reminder, set the next wake-up. */
 suspend fun tick(ctx: Context) {
     GlanceAppWidgetManager(ctx).getGlanceIds(SvitloWidget::class.java).forEach { id ->
@@ -28,22 +30,30 @@ suspend fun tick(ctx: Context) {
     SvitloWidget().updateAll(ctx)
     scheduleMinute(ctx)
     val store = Store(ctx)
-    val s = store.load() ?: return
-    val groups = store.groups.ifEmpty { return }
     val now = ZonedDateTime.now(KYIV)
-    followSchedule(ctx, store, s, groups, now)
+    // Every supplier with added queues, not only the one shown on Home.
+    val watched = store.sources.mapNotNull { source ->
+        val groups = store.groupsOf(source)
+        val s = if (groups.isEmpty()) null else store.load(source)
+        s?.let { Watched(source, it, groups) }
+    }
+    if (watched.isEmpty()) return
     var wake = now.withMinute(if (now.minute < 30) 0 else 30).withSecond(5).plusMinutes(30)
-    for (group in groups) {
-        val (at, to) = s.nextChange(group, now) ?: continue
-        val remindAt = at.minusMinutes(store.remindMinutes.toLong())
-        if (remindAt.isAfter(now)) {
-            if (remindAt.isBefore(wake)) wake = remindAt
-        } else if (store.notify && to != Power.UNKNOWN) {
-            val id = "${at.toEpochSecond()} $to"
-            val key = "notified ${store.source} $group"
-            if (store.prefs.getString(key, "") != id) {
-                remind(ctx, store, group, at, to)
-                store.prefs.edit().putString(key, id).apply()
+    for ((source, s, groups) in watched) {
+        followEmergency(ctx, store, source, s.emergency, now)
+        followSchedule(ctx, store, source, s, groups, now)
+        for (group in groups) {
+            val (at, to) = s.nextChange(group, now) ?: continue
+            val remindAt = at.minusMinutes(store.remindMinutes.toLong())
+            if (remindAt.isAfter(now)) {
+                if (remindAt.isBefore(wake)) wake = remindAt
+            } else if (store.notify && to != Power.UNKNOWN) {
+                val id = "${at.toEpochSecond()} $to"
+                val key = "notified $source $group"
+                if (store.prefs.getString(key, "") != id) {
+                    remind(ctx, store, source, group, at, to)
+                    store.prefs.edit().putString(key, id).apply()
+                }
             }
         }
     }
@@ -55,13 +65,15 @@ suspend fun tick(ctx: Context) {
     // Last, so that speaking does not delay the next alarm.
     val spoken = ZonedDateTime.now(KYIV)
     // One utterance for both, to fit within the time a broadcast is allowed.
+    // Each supplier is looked at, so that none is announced again later.
+    fun begun(on: Boolean) = watched.map { switched(store, it.source, it.schedule, it.groups, spoken, on) }.any { it }
     val phrases = listOfNotNull(
-        PHRASE_OFF.takeIf { store.voice && switched(store, s, groups, spoken, on = false) },
-        PHRASE_ON.takeIf { store.voiceOn && switched(store, s, groups, spoken, on = true) }
+        PHRASE_OFF.takeIf { store.voice && begun(on = false) },
+        PHRASE_ON.takeIf { store.voiceOn && begun(on = true) }
     )
     if (phrases.isEmpty()) return
     // At night the words are only written down, without sound.
-    if (store.quiet && isQuietHour(spoken.hour)) notice(ctx, 7001, ctx.getString(R.string.app_name), phrases.joinToString(". "), silent = true)
+    if (store.quietAt(spoken.hour)) notice(ctx, 7001, ctx.getString(R.string.app_name), phrases.joinToString(". "), silent = true)
     else speak(ctx, phrases.joinToString(". "))
 }
 
@@ -80,13 +92,13 @@ private suspend fun scheduleMinute(ctx: Context) {
     else alarms.set(AlarmManager.RTC, next, pi)
 }
 
-private fun remind(ctx: Context, store: Store, group: String, at: ZonedDateTime, to: Power) {
+private fun remind(ctx: Context, store: Store, source: String, group: String, at: ZonedDateTime, to: Power) {
     var text = ctx.getString(
         when (to) { Power.ON -> R.string.next_on; Power.OFF -> R.string.next_off; else -> R.string.next_maybe }, hhmm(at)
     )
     if (to == Power.OFF) text += "\nЗарядіть: телефон, павербанк, ліхтарик, ноутбук."
-    val silent = store.quiet && isQuietHour(ZonedDateTime.now(KYIV).hour)
-    notice(ctx, group.hashCode(), store.title(ctx, group), text, silent)
+    val silent = store.quietAt(ZonedDateTime.now(KYIV).hour)
+    notice(ctx, "$source $group".hashCode(), store.title(ctx, group, source) + store.supplier(source), text, silent)
 }
 
 class TickReceiver : BroadcastReceiver() {

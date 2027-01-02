@@ -9,6 +9,9 @@ class ExtrasTest {
         assertTrue(isQuietHour(6))
         assertFalse(isQuietHour(7))
         assertFalse(isQuietHour(22))
+        assertTrue(isQuietHour(13, 12, 14))
+        assertFalse(isQuietHour(14, 12, 14))
+        assertFalse(isQuietHour(5, 5, 5))
     }
 
     @Test fun onlyKnownDaysCountAsChanged() {

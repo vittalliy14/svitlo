@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 PageTheme(tab) { when (tab) {
-                    0 -> Home(onInfo = { go(1) })
+                    0 -> Home(onInfo = { go(1) }, onNews = { go(16) })
                     2 -> WeatherScreen(Store(this@MainActivity).region)
                     3 -> AlarmsScreen(onThreats = { go(4) })
                     4 -> ThreatsScreen()
@@ -202,7 +202,7 @@ class MainActivity : ComponentActivity() {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun Home(onInfo: () -> Unit) {
+    private fun Home(onInfo: () -> Unit, onNews: () -> Unit) {
         var minute by remember { mutableIntStateOf(0) }
         // While the app is open, it also redraws the widget every minute.
         LaunchedEffect(Unit) { while (true) { delay(60_000); minute++; tick(applicationContext) } }
@@ -312,6 +312,7 @@ class MainActivity : ComponentActivity() {
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
+                key(region) { LatestNewsCard(region, onNews) }
 
                 Box {
                     Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
@@ -360,6 +361,7 @@ class MainActivity : ComponentActivity() {
         var remindMinutes by remember { mutableIntStateOf(store.remindMinutes) }
         var changes by remember { mutableStateOf(store.notifyChanges) }
         var quiet by remember { mutableStateOf(store.quiet) }
+        var emergency by remember { mutableStateOf(store.notifyEmergency) }
         var frost by remember { mutableStateOf(store.frost) }
 
         // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
@@ -399,7 +401,8 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch { tick(applicationContext) }
             }
             Option(R.string.notify_changes, changes) { changes = it; store.notifyChanges = it }
-            Option(R.string.quiet_hours, quiet) { quiet = it; store.quiet = it }
+            Option(R.string.notify_emergency, emergency) { emergency = it; store.notifyEmergency = it }
+            Option(R.string.quiet_hours, quiet, extra = { if (quiet) QuietHoursPickers() }) { quiet = it; store.quiet = it }
             Option(R.string.frost, frost) { frost = it; store.frost = it }
             Option(R.string.voice, voice) {
                 voice = it

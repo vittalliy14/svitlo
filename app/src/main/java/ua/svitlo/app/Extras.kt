@@ -9,8 +9,9 @@ import android.content.Intent
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-/** Night hours without spoken or sounding messages. */
-fun isQuietHour(hour: Int): Boolean = hour >= 23 || hour < 7
+/** Night hours without spoken or sounding messages; they may go over midnight. */
+fun isQuietHour(hour: Int, from: Int = 23, to: Int = 7): Boolean =
+    if (from <= to) hour >= from && hour < to else hour >= from || hour < to
 
 /** Planned minutes without power in one day. */
 fun offMinutes(slots: List<Power>): Int = slots.count { it == Power.OFF } * 30
@@ -27,7 +28,7 @@ private fun decode(text: String): Map<String, String> =
 private fun encode(map: Map<String, String>): String = map.entries.joinToString(";") { "${it.key}=${it.value}" }
 
 /** Planned minutes without power by day, as collected by the app on this phone. */
-fun Store.history(group: String): Map<LocalDate, Int> =
+fun Store.history(group: String, source: String = this.source): Map<LocalDate, Int> =
     decode(prefs.getString("history $source $group", "").orEmpty())
         .mapNotNull { (day, minutes) -> runCatching { LocalDate.parse(day) to minutes.toInt() }.getOrNull() }
         .toMap()
@@ -59,7 +60,7 @@ fun notice(ctx: Context, id: Int, title: String, text: String, silent: Boolean) 
 
 /** Remembers each day for the statistics and reports a changed schedule. Synchronized: ticks may overlap. */
 @Synchronized
-fun followSchedule(ctx: Context, store: Store, s: Schedule, groups: List<String>, now: ZonedDateTime) {
+fun followSchedule(ctx: Context, store: Store, source: String, s: Schedule, groups: List<String>, now: ZonedDateTime) {
     val today = now.toLocalDate()
     for (group in groups) {
         val days = listOf(today, today.plusDays(1))
@@ -68,14 +69,14 @@ fun followSchedule(ctx: Context, store: Store, s: Schedule, groups: List<String>
 
         val slots = s.slots(group, today)
         if (slots.any { it != Power.UNKNOWN }) {
-            val history = store.history(group).filterKeys { it.isAfter(today.minusDays(40)) } +
+            val history = store.history(group, source).filterKeys { it.isAfter(today.minusDays(40)) } +
                 (today to offMinutes(slots))
             val text = encode(history.entries.associate { it.key.toString() to it.value.toString() })
-            if (text != store.prefs.getString("history ${store.source} $group", ""))
-                store.prefs.edit().putString("history ${store.source} $group", text).apply()
+            if (text != store.prefs.getString("history $source $group", ""))
+                store.prefs.edit().putString("history $source $group", text).apply()
         }
 
-        val key = "seen ${store.source} $group"
+        val key = "seen $source $group"
         val old = decode(store.prefs.getString(key, "").orEmpty())
         val changed = changedDays(old, fresh)
         val kept = (old + fresh).filterKeys { it >= today.toString() }
@@ -85,13 +86,29 @@ fun followSchedule(ctx: Context, store: Store, s: Schedule, groups: List<String>
             val day = LocalDate.parse(date)
             val label = if (day == today) "сьогодні" else "завтра"
             notice(
-                ctx, "change ${store.source} $group $date".hashCode(),
-                "Графік змінено: " + store.title(ctx, group),
+                ctx, "change $source $group $date".hashCode(),
+                "Графік змінено: " + store.title(ctx, group, source) + store.supplier(source),
                 "Без світла $label: " + outageLine(s.slots(group, day)),
-                silent = store.quiet && isQuietHour(now.hour)
+                silent = store.quietAt(now.hour)
             )
         }
     }
+}
+
+/** Reports that emergency outages have begun or ended; the first look only remembers. */
+@Synchronized
+fun followEmergency(ctx: Context, store: Store, source: String, emergency: Boolean, now: ZonedDateTime) {
+    val key = "emergency $source"
+    val known = store.prefs.contains(key)
+    if (known && store.prefs.getBoolean(key, false) == emergency) return
+    store.prefs.edit().putBoolean(key, emergency).apply()
+    if (!known || !store.notifyEmergency) return
+    notice(
+        ctx, key.hashCode(), "Аварійні відключення" + store.supplier(source),
+        if (emergency) "Почалися аварійні відключення: графік може не діяти."
+        else "За даними джерела, аварійні відключення скасовано.",
+        silent = store.quietAt(now.hour)
+    )
 }
 
 /** Always the file of the newest release. */

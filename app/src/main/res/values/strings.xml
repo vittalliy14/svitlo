@@ -39,7 +39,8 @@
     <string name="frost">Попереджати про мороз під час відключень</string>
     <string name="calls">Екстрені виклики</string>
     <string name="notify_changes">Повідомляти про зміну графіка</string>
-    <string name="quiet_hours">Тихі години з 23:00 до 07:00 (без голосу і звуку)</string>
+    <string name="quiet_hours">Тихі години (без голосу і звуку)</string>
+    <string name="notify_emergency">Повідомляти про аварійні відключення</string>
     <string name="stats">Статистика</string>
     <string name="bag">Тривожна валіза</string>
     <string name="settings">Налаштування</string>

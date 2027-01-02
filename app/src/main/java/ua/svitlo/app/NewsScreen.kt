@@ -76,3 +76,28 @@ fun NewsScreen() {
             "Точний час відключень дивіться в графіку на Головній.", style = MaterialTheme.typography.bodySmall)
     }
 }
+
+/** The freshest headline on Home; nothing is shown while there is none. */
+@Composable
+fun LatestNewsCard(region: String, onAll: () -> Unit) {
+    val ctx = LocalContext.current
+    var latest by remember { mutableStateOf<News?>(null) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(region) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                withContext(Dispatchers.IO) { loadNews(region) }?.let { latest = it.firstOrNull() }
+                delay(5 * 60_000L)
+            }
+        }
+    }
+    latest?.let { n ->
+        AccentCard(modifier = Modifier.clickable {
+            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.link))) }
+        }) {
+            Text(n.title, style = MaterialTheme.typography.titleSmall)
+            Text("${n.source} · ${stamp(n.time)}", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAll) { Text("Усі новини") }
+        }
+    }
+}

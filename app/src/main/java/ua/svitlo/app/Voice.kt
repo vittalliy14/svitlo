@@ -48,14 +48,14 @@ suspend fun speak(ctx: Context, phrase: String): Boolean {
  * in one of [groups]. Synchronized: two alarms may arrive together.
  */
 @Synchronized
-fun switched(store: Store, s: Schedule, groups: List<String>, now: ZonedDateTime, on: Boolean): Boolean {
+fun switched(store: Store, source: String, s: Schedule, groups: List<String>, now: ZonedDateTime, on: Boolean): Boolean {
     val start = now.withMinute(if (now.minute < 30) 0 else 30).withSecond(0).withNano(0)
     // A phone that woke much later should not announce an old switch.
     if (now.isAfter(start.plusMinutes(10))) return false
     var result = false
     for (group in groups) {
         if (!(if (on) s.startsOn(group, start) else s.startsOff(group, start))) continue
-        val key = "spoken${if (on) " on" else ""} ${store.source} $group"
+        val key = "spoken${if (on) " on" else ""} $source $group"
         if (store.prefs.getLong(key, 0) == start.toEpochSecond()) continue
         store.prefs.edit().putLong(key, start.toEpochSecond()).apply()
         result = true

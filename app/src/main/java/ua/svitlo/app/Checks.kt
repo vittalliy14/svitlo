@@ -71,7 +71,7 @@ fun bagDue(checked: Long, today: Long): Boolean = checked > 0 && today - checked
 fun backgroundChecks(ctx: Context) {
     val store = Store(ctx)
     val now = ZonedDateTime.now(KYIV)
-    val silent = store.quiet && isQuietHour(now.hour)
+    val silent = store.quietAt(now.hour)
 
     if (System.currentTimeMillis() - store.prefs.getLong("latest_checked", 0) > 6 * 3600_000L) checkRelease(ctx)
     newRelease(ctx)?.let { (number, _) ->

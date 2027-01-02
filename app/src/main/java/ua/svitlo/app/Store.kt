@@ -71,6 +71,18 @@ class Store(context: Context) {
     var quiet: Boolean
         get() = prefs.getBoolean("quiet", false)
         set(v) = prefs.edit().putBoolean("quiet", v).apply()
+    var quietFrom: Int
+        get() = prefs.getInt("quiet_from", 23)
+        set(v) = prefs.edit().putInt("quiet_from", v).apply()
+    var quietTo: Int
+        get() = prefs.getInt("quiet_to", 7)
+        set(v) = prefs.edit().putInt("quiet_to", v).apply()
+    /** True when messages must come without sound at this hour. */
+    fun quietAt(hour: Int): Boolean = quiet && isQuietHour(hour, quietFrom, quietTo)
+    /** Tell when emergency outages begin or end. */
+    var notifyEmergency: Boolean
+        get() = prefs.getBoolean("notify_emergency", true)
+        set(v) = prefs.edit().putBoolean("notify_emergency", v).apply()
     /** Warn about a hard frost while an outage is ahead. */
     var frost: Boolean
         get() = prefs.getBoolean("frost", true)
@@ -78,10 +90,13 @@ class Store(context: Context) {
     /** The person's own name for a group, such as "Дім". */
     fun name(group: String, source: String = this.source): String = prefs.getString("name $source $group", "").orEmpty()
     fun setName(group: String, name: String) = prefs.edit().putString("name $source $group", name.trim()).apply()
-    fun title(ctx: Context, group: String): String {
+    fun title(ctx: Context, group: String, source: String = this.source): String {
         val number = ctx.getString(R.string.group, group)
-        return name(group).let { if (it.isEmpty()) number else "$it · $number" }
+        return name(group, source).let { if (it.isEmpty()) number else "$it · $number" }
     }
+    /** " · ДТЕК" or " · ЦЕК" in notifications when queues of both are added, else nothing. */
+    fun supplier(source: String): String =
+        if (sources.size < 2 || sources.any { groupsOf(it).isEmpty() }) "" else if (source == "cek") " · ЦЕК" else " · ДТЕК"
     /** Spoken message when the power goes off. */
     var voice: Boolean
         get() = prefs.getBoolean("voice", false)
@@ -101,7 +116,7 @@ class Store(context: Context) {
     fun refresh(): Boolean {
         // The choice may change while downloading.
         val main = source
-        val others = widgetQueues().map { it.source }.distinct() - main
+        val others = (widgetQueues().map { it.source } + sources.filter { groupsOf(it).isNotEmpty() }).distinct() - main
         val ok = download(main)
         others.forEach { download(it) }
         return ok
