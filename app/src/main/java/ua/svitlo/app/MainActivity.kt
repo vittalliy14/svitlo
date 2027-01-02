@@ -135,7 +135,8 @@ class MainActivity : ComponentActivity() {
                         icon = { Icon(painterResource(icon), null, tint = pageColor(i)) },
                         selected = tab == i,
                         onClick = { tab = i; scope.launch { drawer.close() } },
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        // Lines stand closer than usual; the calculator's name takes two of them.
+                        modifier = Modifier.padding(horizontal = 12.dp).height(if (i == 11) 52.dp else 38.dp)
                     )
                 }
               }
