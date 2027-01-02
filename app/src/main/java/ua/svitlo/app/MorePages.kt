@@ -390,7 +390,7 @@ fun UpdateScreen() {
 fun DownloadCard(release: Pair<Int, String>) {
     val ctx = LocalContext.current
     // A red frame so that a new version is not overlooked.
-    AccentCard(Modifier.border(3.dp, Color(0xFFD6360F), RoundedCornerShape(18.dp)), spacing = 8.dp) {
+    AccentCard(Modifier.border(1.5.dp, Color(0xFFD6360F), RoundedCornerShape(18.dp)), spacing = 8.dp) {
         Text("Вийшла нова версія: XSvitlo ${release.first}", style = MaterialTheme.typography.titleMedium)
         Button(onClick = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(release.second))) },
             modifier = Modifier.fillMaxWidth()) { Text("Завантажити") }
