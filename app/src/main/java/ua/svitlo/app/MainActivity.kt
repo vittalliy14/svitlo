@@ -100,9 +100,21 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screen() {
         var tab by rememberSaveable { mutableIntStateOf(0) }
+        // The pages opened before this one, the newest last; Back walks through them.
+        var history by rememberSaveable { mutableStateOf(intArrayOf()) }
+        fun go(page: Int) {
+            if (page == tab) return
+            history = (history + tab).takeLast(30).toIntArray()
+            tab = page
+        }
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
+        // Stands above the pages' own handlers, so a page goes back inside itself first.
+        BackHandler(enabled = !drawer.isOpen && history.isNotEmpty()) {
+            tab = history.last()
+            history = history.copyOf(history.size - 1)
+        }
         ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = (tab != 3 && tab != 10) || drawer.isOpen, drawerContent = {
             ModalDrawerSheet {
               // The list is longer than a screen.
@@ -134,7 +146,7 @@ class MainActivity : ComponentActivity() {
                         label = { Text(stringResource(label)) },
                         icon = { Icon(painterResource(icon), null, tint = pageColor(i)) },
                         selected = tab == i,
-                        onClick = { tab = i; scope.launch { drawer.close() } },
+                        onClick = { go(i); scope.launch { drawer.close() } },
                         // Lines stand closer than usual; the calculator's name takes two of them.
                         modifier = Modifier.padding(horizontal = 12.dp).height(if (i == 11) 58.dp else 44.dp)
                     )
@@ -153,15 +165,15 @@ class MainActivity : ComponentActivity() {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     // Quick links: from Home to the alert map, from the other pages back Home.
-                    TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
+                    TextButton(onClick = { go(if (tab == 0) 3 else 0) }) {
                         Text(stringResource(if (tab == 0) R.string.alarm_map else R.string.home),
                             style = MaterialTheme.typography.titleMedium)
                     }
                 }
                 PageTheme(tab) { when (tab) {
-                    0 -> Home(onInfo = { tab = 1 })
+                    0 -> Home(onInfo = { go(1) })
                     2 -> WeatherScreen(Store(this@MainActivity).region)
-                    3 -> AlarmsScreen(onThreats = { tab = 4 })
+                    3 -> AlarmsScreen(onThreats = { go(4) })
                     4 -> ThreatsScreen()
                     5 -> Settings()
                     6 -> StatsScreen()
