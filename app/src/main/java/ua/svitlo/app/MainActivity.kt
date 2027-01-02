@@ -90,9 +90,9 @@ class MainActivity : ComponentActivity() {
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
-                    Triple(6, R.string.stats, R.drawable.ic_stats),
                     Triple(7, R.string.bag, R.drawable.ic_bag),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
+                    Triple(6, R.string.stats, R.drawable.ic_stats),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(

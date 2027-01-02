@@ -91,6 +91,7 @@ fun BagScreen() {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text("Екстрені виклики", style = MaterialTheme.typography.titleMedium)
+        Text("Натисніть, щоб зателефонувати", style = MaterialTheme.typography.bodySmall)
         listOf(
             listOf("101" to "Рятувальники", "102" to "Поліція"),
             listOf("103" to "Швидка", "112" to "Єдиний номер")
@@ -100,8 +101,8 @@ fun BagScreen() {
                     // Opens the dialler with the number; the call itself is made by the person.
                     Button(
                         onClick = { start(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) },
-                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) { Text("$number · $name") }
+                        modifier = Modifier.weight(1f).height(32.dp), contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) { Text("$number · $name", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
                 }
             }
         }
