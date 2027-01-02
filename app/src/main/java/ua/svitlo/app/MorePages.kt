@@ -112,7 +112,9 @@ fun PowerbankScreen() {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("Телефон: приблизно ${"%.1f".format(energy / 17)} повної зарядки", style = MaterialTheme.typography.titleMedium)
+                Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Для телефону з батареєю близько 4500 мА·год", style = MaterialTheme.typography.bodySmall)
             }
         }
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
