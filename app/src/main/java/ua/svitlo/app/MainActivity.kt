@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                 listOf(
                     Triple(0, R.string.home, R.drawable.ic_home),
                     Triple(16, R.string.news, R.drawable.ic_news),
-                    Triple(13, R.string.outage_safety, R.drawable.ic_shield),
+                    Triple(13, R.string.outage_safety_menu, R.drawable.ic_shield),
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
