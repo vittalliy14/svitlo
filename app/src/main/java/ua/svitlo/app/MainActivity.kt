@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
                 // Screen number, title, icon.
                 listOf(
                     Triple(0, R.string.home, R.drawable.ic_home),
+                    Triple(16, R.string.news, R.drawable.ic_news),
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
@@ -166,7 +167,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; 15 -> R.string.psych; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; 15 -> R.string.psych; 16 -> R.string.news; else -> R.string.info }),
                         // A long name goes on two lines in smaller letters.
                         style = if (tab == 11) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                         maxLines = 2,
@@ -192,6 +193,7 @@ class MainActivity : ComponentActivity() {
                     13 -> OutageSafetyScreen()
                     14 -> UpdateScreen()
                     15 -> PsychScreen()
+                    16 -> NewsScreen()
                     else -> Info()
                 } }
             }
