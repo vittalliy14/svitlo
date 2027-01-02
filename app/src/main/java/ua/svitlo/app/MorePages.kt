@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +59,11 @@ private val HOME_DEVICES = listOf(
     "Настільний комп'ютер" to 200, "Пральна машина, у середньому" to 500, "Мікрохвильовка" to 1200,
     "Електрочайник" to 2000
 )
+
+/** A name that has to stay on one line in a third of the screen. */
+@Composable
+private fun Small(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+    fontSize = 12.sp, maxLines = 1, softWrap = false)
 
 /** A chip's name in the middle of the chip. */
 @Composable
@@ -184,8 +190,8 @@ fun PowerbankScreen() {
 
     Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!stations && !battery, { show(false); choose(false, volts) }, { Centred("Павербанк") }, Modifier.weight(1f))
-            FilterChip(!stations && battery, { show(false); choose(true, volts) }, { Centred("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(!stations && !battery, { show(false); choose(false, volts) }, { Small("Павербанк") }, Modifier.weight(1f))
+            FilterChip(!stations && battery, { show(false); choose(true, volts) }, { Small("Акумулятор") }, Modifier.weight(1f))
             FilterChip(stations, { show(true) }, { Centred("Зарядні станції") }, Modifier.weight(1f))
         }
         if (stations) {
