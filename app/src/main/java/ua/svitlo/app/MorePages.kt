@@ -130,8 +130,14 @@ fun PowerbankScreen() {
         own = list
         store.prefs.edit().putString("pb_own", list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
     }
-    var battery by remember { mutableStateOf(false) }
-    var volts by remember { mutableIntStateOf(12) }
+    // The chosen tab and voltage stay after the app is closed.
+    var battery by remember { mutableStateOf(store.prefs.getBoolean("pb_battery", false)) }
+    var volts by remember { mutableIntStateOf(store.prefs.getInt("pb_volts", 12)) }
+    fun choose(isBattery: Boolean, v: Int) {
+        battery = isBattery
+        volts = v
+        store.prefs.edit().putBoolean("pb_battery", isBattery).putInt("pb_volts", v).apply()
+    }
     // A battery is stated in ampere hours, a power bank in milliampere hours.
     var ampHours by remember { mutableStateOf("100") }
     // Watts the person has set for the listed devices, saved as "name<tab>watts" lines.
@@ -211,12 +217,12 @@ fun PowerbankScreen() {
 
     Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!battery, { battery = false }, { Centred("Павербанк") }, Modifier.weight(1f))
-            FilterChip(battery, { battery = true }, { Centred("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(!battery, { choose(false, volts) }, { Centred("Павербанк") }, Modifier.weight(1f))
+            FilterChip(battery, { choose(true, volts) }, { Centred("Акумулятор") }, Modifier.weight(1f))
         }
         if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(12, 24, 48).forEach { v ->
-                FilterChip(volts == v, { volts = v }, { Centred("$v В") }, Modifier.weight(1f))
+                FilterChip(volts == v, { choose(battery, v) }, { Centred("$v В") }, Modifier.weight(1f))
             }
         }
         OutlinedTextField(if (battery) ampHours else capacity, { typed ->
