@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
                         selected = tab == i,
                         onClick = { tab = i; scope.launch { drawer.close() } },
                         // Lines stand closer than usual; the calculator's name takes two of them.
-                        modifier = Modifier.padding(horizontal = 12.dp).height(if (i == 11) 52.dp else 38.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp).height(if (i == 11) 58.dp else 44.dp)
                     )
                 }
               }
