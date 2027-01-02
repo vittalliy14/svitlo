@@ -42,10 +42,13 @@ class SvitloWidget : GlanceAppWidget() {
 private fun Content(ctx: Context) {
     currentState(REDRAW) // redraw when tick() changes it
     val store = Store(ctx)
-    val s = store.load()
-    // One queue if it was chosen in the settings and is still there, otherwise all.
-    val only = store.prefs.getString("widget_group", "").orEmpty()
-    val groups = store.groups.let { all -> if (only in all) listOf(only) else all }
+    val queues = store.widgetQueues()
+    val sources = queues.map { it.source }.distinct().ifEmpty { listOf(store.source) }
+    val schedules = sources.associateWith { store.load(it) }
+    // The oldest download, so that the time is not newer than any of the shown data.
+    val checkedAt = sources.minOf { store.checkedAt(it) }
+    // Suppliers are named only when ЦЕК is among them.
+    val suppliers = "cek" in sources
     val now = ZonedDateTime.now(KYIV)
     val wide = LocalSize.current.width >= WIDE.width
     val text = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
@@ -66,23 +69,32 @@ private fun Content(ctx: Context) {
             }
             Text("  " + ctx.getString(R.string.app_name), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = ColorProvider(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
-            val checked = if (store.checkedAt == 0L) "—" else stamp(Instant.ofEpochMilli(store.checkedAt)).takeLast(5)
+            val checked = if (checkedAt == 0L) "—" else stamp(Instant.ofEpochMilli(checkedAt)).takeLast(5)
             if (wide) Text(checked, style = TextStyle(color = ColorProvider(Color(0xFFD5DBF0)), fontSize = 12.sp))
             Text("⟳", style = TextStyle(color = ColorProvider(Color(0xFFFFC247)), fontSize = 20.sp),
                 modifier = GlanceModifier.padding(start = 10.dp).clickable(actionRunCallback<RefreshAction>()))
         }
-        if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
-        if (s != null && store.stale) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
-        if (groups.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
+        if (schedules.values.any { it?.emergency == true }) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
+        if (schedules.values.any { it != null } && System.currentTimeMillis() - checkedAt > 3 * 3600_000L) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
+        if (queues.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
         // A plain column: the chart pictures show reliably in it.
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            groups.take(10).forEach { group -> GroupCard(ctx, s, group, now, wide) }
+            // A column holds at most ten things, so the queues go in tens.
+            queues.chunked(10).take(10).forEach { ten ->
+                Column(GlanceModifier.fillMaxWidth()) {
+                    ten.forEach { queue ->
+                        val supplier = if (!suppliers) "" else if (queue.source == "cek") " · ЦЕК" else " · ДТЕК"
+                        GroupCard(ctx, schedules[queue.source], queue, supplier, now, wide)
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateTime, wide: Boolean) {
+private fun GroupCard(ctx: Context, s: Schedule?, queue: Queue, supplier: String, now: ZonedDateTime, wide: Boolean) {
+    val group = queue.group
     val st = status(ctx, s, group, now)
     val tint = ColorProvider(Color(color(st.power)))
     val main = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp)
@@ -108,8 +120,8 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
                 if (icon != null) Image(ImageProvider(icon), contentDescription = null, modifier = GlanceModifier.size(20.dp))
                 Text(" " + st.title, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
                     style = TextStyle(color = tint, fontSize = if (wide) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
-                val own = Store(ctx).name(group)
-                Text(own.ifEmpty { if (wide) ctx.getString(R.string.group, group) else group }, style = bold, maxLines = 1)
+                val own = Store(ctx).name(group, queue.source)
+                Text(own.ifEmpty { if (wide) ctx.getString(R.string.group, group) else group } + supplier, style = bold, maxLines = 1)
             }
             // Countdown, chart and outage list are one native layout.
             AndroidRemoteViews(details(ctx, s, group, now, st), GlanceModifier.fillMaxWidth())

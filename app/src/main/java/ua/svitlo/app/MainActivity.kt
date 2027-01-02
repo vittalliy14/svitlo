@@ -356,7 +356,6 @@ class MainActivity : ComponentActivity() {
         var changes by remember { mutableStateOf(store.notifyChanges) }
         var quiet by remember { mutableStateOf(store.quiet) }
         var frost by remember { mutableStateOf(store.frost) }
-        var widgetGroup by remember { mutableStateOf(store.prefs.getString("widget_group", "").orEmpty()) }
 
         // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
         fun test(phrase: String) {
@@ -409,22 +408,7 @@ class MainActivity : ComponentActivity() {
                 if (it) test(PHRASE_ON)
             }
             if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
-            if (store.groups.size > 1) AccentCard {
-                Text("Черга на віджеті", style = MaterialTheme.typography.titleMedium)
-                (listOf("") + store.groups).forEach { g ->
-                    val choose = {
-                        widgetGroup = g
-                        store.prefs.edit().putString("widget_group", g).apply()
-                        lifecycleScope.launch { tick(applicationContext) }
-                        Unit
-                    }
-                    Row(Modifier.fillMaxWidth().clickable(onClick = choose), verticalAlignment = Alignment.CenterVertically) {
-                        val on = if (g.isEmpty()) widgetGroup !in store.groups else widgetGroup == g
-                        RadioButton(on, onClick = choose)
-                        Text(if (g.isEmpty()) "Усі черги" else store.title(this@MainActivity, g))
-                    }
-                }
-            }
+            WidgetQueuesCard()
             BackgroundSetup()
         }
     }

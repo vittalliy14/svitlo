@@ -44,12 +44,17 @@ class Store(context: Context) {
     /** Dnipro ДТЕК keeps the keys used before regions appeared. */
     private fun key(name: String, source: String) = if (source == DEFAULT_REGION) name else "$name $source"
 
+    /** The suppliers of the chosen region. */
+    val sources: List<String> get() = if (region == DEFAULT_REGION) listOf(DEFAULT_REGION, "cek") else listOf(region)
+
+    fun groupsOf(source: String): List<String> {
+        val old = if (source == DEFAULT_REGION) prefs.getString("group", "") else ""
+        return (prefs.getString(key("groups", source), null) ?: old ?: "").split(",").filter { it.isNotEmpty() }
+    }
+
     /** Selected groups of the current region; takes over the single group saved by version 1.0. */
     var groups: List<String>
-        get() {
-            val old = if (source == DEFAULT_REGION) prefs.getString("group", "") else ""
-            return (prefs.getString(key("groups", source), null) ?: old ?: "").split(",").filter { it.isNotEmpty() }
-        }
+        get() = groupsOf(source)
         set(v) = prefs.edit().putString(key("groups", source), v.joinToString(",")).apply()
     var notify: Boolean
         get() = prefs.getBoolean("notify", true)
@@ -71,7 +76,7 @@ class Store(context: Context) {
         get() = prefs.getBoolean("frost", true)
         set(v) = prefs.edit().putBoolean("frost", v).apply()
     /** The person's own name for a group, such as "Дім". */
-    fun name(group: String): String = prefs.getString("name $source $group", "").orEmpty()
+    fun name(group: String, source: String = this.source): String = prefs.getString("name $source $group", "").orEmpty()
     fun setName(group: String, name: String) = prefs.edit().putString("name $source $group", name.trim()).apply()
     fun title(ctx: Context, group: String): String {
         val number = ctx.getString(R.string.group, group)
@@ -85,16 +90,25 @@ class Store(context: Context) {
     var voiceOn: Boolean
         get() = prefs.getBoolean("voice_on", false)
         set(v) = prefs.edit().putBoolean("voice_on", v).apply()
-    val checkedAt: Long get() = prefs.getLong(key("checked", source), 0)
+    val checkedAt: Long get() = checkedAt(source)
+    fun checkedAt(source: String): Long = prefs.getLong(key("checked", source), 0)
     /** No successful download for 3 hours. */
     val stale: Boolean get() = System.currentTimeMillis() - checkedAt > 3 * 3600_000L
 
-    fun load(): Schedule? = runCatching { Schedule.parse(File(dir, "$source.json").readText()) }.getOrNull()
+    fun load(source: String = this.source): Schedule? = runCatching { Schedule.parse(File(dir, "$source.json").readText()) }.getOrNull()
 
-    /** Blocking. Keeps the previous file if the new one is broken. */
-    fun refresh(): Boolean = runCatching {
+    /** Blocking. The shown schedule and the other supplier's, if the widget has its queues. */
+    fun refresh(): Boolean {
         // The choice may change while downloading.
-        val source = source
+        val main = source
+        val others = widgetQueues().map { it.source }.distinct() - main
+        val ok = download(main)
+        others.forEach { download(it) }
+        return ok
+    }
+
+    /** Keeps the previous file if the new one is broken. */
+    private fun download(source: String): Boolean = runCatching {
         val c = URL(if (source == "cek") CEK_SOURCE else "$SOURCE$source.json").openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 15000
