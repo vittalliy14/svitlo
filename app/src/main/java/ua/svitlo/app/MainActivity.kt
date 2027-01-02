@@ -531,7 +531,7 @@ class MainActivity : ComponentActivity() {
             Hero(1)
             AccentCard {
                 Text(stringResource(R.string.version, versionName))
-                Text(stringResource(R.string.developer, "Vitalii Onyshchenko"))
+                Text(stringResource(R.string.developer, "Віталій ОНИЩЕНКО"))
             }
             // One feature per line of the text; the number stands apart so that long lines stay aligned.
             AccentCard(spacing = 10.dp) {
