@@ -26,81 +26,74 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
+import org.json.JSONObject
 
 /**
- * One power station. Figures are from makers' pages, shops and reviews, as of January 2027.
- * [photo] is shown from the Ukrainian site itself, the app holds no copy of it.
+ * One power station. The list lives in assets/stations.json; a fresh copy with new prices is
+ * fetched from the repository once a day. [photo] is shown from the Ukrainian site itself.
  */
 internal class Station(
     val name: String, val wattHours: Int, val watts: String, val weight: String,
-    val ups: String?, val cycles: String?, val goodFor: String, val page: String, val photo: String
+    val ups: String?, val cycles: String?, val goodFor: String, val page: String, val photo: String,
+    val price: Int, val priceLow: Int, val priceHigh: Int, val priceDate: String
 ) {
     /** Hours for a router and a fibre terminal (11 W), with 85 % of the capacity reaching them. */
     val routerHours: Int get() = (wattHours * 0.85 / 11).toInt()
 }
 
-/** From the smallest capacity to the largest. */
-/** Typical price and the spread in Ukrainian shops in hryvnias, from ek.ua listings around 1 January 2027. */
-private val PRICES = mapOf(
-    "EcoFlow RIVER 3 Plus" to "близько 18 500 грн (від 16 000 до 25 700)",
-    "Anker SOLIX C300X" to "близько 12 700 грн (від 11 700 до 17 100)",
-    "Bluetti AC70" to "близько 30 000 грн (від 25 000 до 39 600)",
-    "EcoFlow DELTA 2" to "близько 30 000 грн (від 25 900 до 46 700)",
-    "EcoFlow DELTA 3 Plus" to "близько 36 500 грн (від 29 000 до 63 600)",
-    "Anker SOLIX C1000X Gen 2" to "близько 29 500 грн (від 25 300 до 44 000)",
-    "Jackery Explorer 1000 v2" to "близько 24 500 грн (від 22 600 до 34 400)",
-    "Bluetti AC180" to "близько 42 000 грн (від 35 000 до 77 600)",
-    "Bluetti AC200L" to "близько 80 000 грн (від 54 000 до 98 400)",
-    "EcoFlow DELTA Pro 3" to "близько 120 000 грн (від 113 000 до 203 000)",
-    "Marstek Venus E 3.0" to "близько 50 000 грн (від 43 500 до 100 000)"
-)
+internal class StationList(val updated: String, val stations: List<Station>)
 
-internal val STATIONS = listOf(
-    Station("EcoFlow RIVER 3 Plus", 286, "600 Вт (пік 1200)", "4,7 кг", "до 10 мс", "3000 до 80 %",
-        "роутер, телефони, ноутбук",
-        "https://epicentrk.ua/ua/shop/zariadna-stantsiia-ecoflow-river-3-plus-286-vt-hod.html",
-        "https://cdn.27.ua/799/a4/e9/9544937_5.jpeg"),
-    Station("Anker SOLIX C300X", 288, "300 Вт (пік 600)", "4,1 кг", "10 мс", null,
-        "роутер, телефони, ноутбук",
-        "https://itc.ua/ua/articles/oglyad-zaryadnoyi-stantsiyi-anker-solix-c300x-mobilna-energiya-ale-dlya-kogo/amp/",
-        "https://cdn.itc.ua/uploads/2025/02/IMG_3320-Enhanced-NR-scaled.jpg"),
-    Station("Bluetti AC70", 768, "1000 Вт (пік 1500)", "10,2 кг", "20 мс", "понад 3000 до 80 %",
-        "телевізор, холодильник, газовий котел",
-        "https://vencon.ua/products/bluetti-ac70",
-        "https://vencon.ua/uploads/goods/345345/main/bluetti-ac70.jpg"),
-    Station("EcoFlow DELTA 2", 1024, "1800 Вт (пік 2700)", "12 кг", null, "3000 до 80 %",
-        "холодильник, котел, мікрохвильовка",
-        "https://ti.ua/ua/zaryadnaya-stantsiya-ecoflow-delta-2-1024-vt-ch.html",
-        "https://cdn.tehnoezh.ua/0/0/0/1/2/0/2/0/0/000120200_545_545.webp"),
-    Station("EcoFlow DELTA 3 Plus", 1024, "1800 Вт (пік 3600)", "12,5 кг", "до 10 мс", "4000 до 80 %",
-        "холодильник, котел, мікрохвильовка",
-        "https://ti.ua/ua/zaryadnaya-stantsiya-ecoflow-delta-3-plus-ef-delta3plus.html",
-        "https://cdn.tehnoezh.ua/0/0/0/2/3/6/5/1/5/000236515_545_545.webp"),
-    Station("Anker SOLIX C1000X Gen 2", 1024, "2000 Вт (пік 3000)", "11,3 кг", "10 мс", "4000 до 80 %",
-        "холодильник, чайник, котел",
-        "https://ti.ua/zaryadnaya-stantsiya-anker-solix-c1000x-gen-2-2000w-1024-vt-ch-a17633a1.html",
-        "https://cdn.tehnoezh.ua/0/0/0/3/4/6/5/7/0/000346570_545_545.webp"),
-    Station("Jackery Explorer 1000 v2", 1070, "1500 Вт (пік 3000)", "10,8 кг", "20 мс", "4000 до 70 %",
-        "холодильник, котел, інструмент",
-        "https://vencon.ua/ua/products/jackery-explorer-1000-v2-1500vt--1070vt-god",
-        "https://vencon.ua/uploads/goods/394989/main/jackery-explorer-1000-v2-1500vt--1070vt-god.jpg"),
-    Station("Bluetti AC180", 1152, "1800 Вт (пік 2700)", "17 кг", "20 мс", "понад 3500 до 80 %",
-        "холодильник, чайник, котел",
-        "https://eva.ua/ua/pr2831808/",
-        "https://cdn-prod.eva.ua/img/0/0/source/1/5/1520780_1_1761819135.jpg"),
-    Station("Bluetti AC200L", 2048, "2400 Вт", "28 кг", "20 мс", null,
-        "кілька потужних приладів",
-        "https://ti.ua/ua/zaryadnaya-stantsiya-bluetti-ac200l-2400w-2048-vt-ch.html",
-        "https://cdn.tehnoezh.ua/0/0/0/3/4/6/5/5/0/000346550_545_545.webp"),
-    Station("EcoFlow DELTA Pro 3", 4096, "4000 Вт (пік 8000)", "51,5 кг", "до 10 мс", "4000 до 80 %",
-        "живлення значної частини оселі",
-        "https://220volt.com.ua/zaryadnaya_stanciya_ecoflow_delta_pro_3_efdeltapro3_eu_cbox/",
-        "https://220volt.com.ua/storage/catalog_products/173456/image/5000000226-97303180046807.webp"),
-    Station("Marstek Venus E 3.0", 5120, "2500 Вт (пік 3500)", "63 кг", "15 мс", "понад 6000 до 80 %",
-        "домашня стаціонарна батарея (не переносна), захист IP65",
-        "https://ktc.ua/goods/venus_e_2500w_5120wh.html",
-        "https://img.ktc.ua/img/base/1_sq/7/910467.jpg")
-)
+/** Throws when the text is not a complete list, so that a broken download is not kept. */
+internal fun parseStations(text: String): StationList {
+    val root = JSONObject(text)
+    val array = root.getJSONArray("stations")
+    require(array.length() > 0)
+    return StationList(root.getString("updated"), List(array.length()) { i ->
+        val o = array.getJSONObject(i)
+        fun link(key: String) = o.getString(key).also { require(it.startsWith("https://")) }
+        Station(
+            o.getString("name"), o.getInt("wattHours"), o.getString("watts"), o.getString("weight"),
+            o.optString("ups").takeIf { it.isNotEmpty() }, o.optString("cycles").takeIf { it.isNotEmpty() },
+            o.getString("goodFor"), link("page"), link("photo"),
+            o.getInt("price"), o.getInt("priceLow"), o.getInt("priceHigh"), o.getString("priceDate")
+        )
+    })
+}
+
+private const val LIST_URL =
+    "https://raw.githubusercontent.com/vittalliy14/svitlo/main/app/src/main/assets/stations.json"
+private const val DAY = 24 * 3600_000L
+
+/** The newer of the list that came with the app and the one fetched later. */
+private fun savedList(ctx: Context): StationList {
+    val own = parseStations(ctx.assets.open("stations.json").use { it.readLimited() })
+    val fetched = runCatching { parseStations(File(ctx.filesDir, "stations.json").readText()) }.getOrNull()
+    return if (fetched != null && fetched.updated >= own.updated) fetched else own
+}
+
+/** Blocking. Fetches the list when a day has passed; null when there is nothing new to show. */
+private fun refreshedList(ctx: Context): StationList? = runCatching {
+    val prefs = Store(ctx).prefs
+    if (System.currentTimeMillis() - prefs.getLong("stations_checked", 0) < DAY) return null
+    val c = URL(LIST_URL).openConnection() as HttpURLConnection
+    c.connectTimeout = 15000
+    c.readTimeout = 15000
+    val text = try {
+        c.inputStream.use { it.readLimited() }
+    } finally {
+        c.disconnect()
+    }
+    parseStations(text)
+    File(ctx.filesDir, "stations.json").writeText(text)
+    prefs.edit().putLong("stations_checked", System.currentTimeMillis()).apply()
+    savedList(ctx)
+}.getOrNull()
+
+private fun money(value: Int) = "%,d".format(Locale.US, value).replace(',', ' ')
+
+/** "2027-01-02" as "02.01.2027". */
+private fun day(date: String) = date.split("-").reversed().joinToString(".")
 
 private fun site(url: String): String = Uri.parse(url).host.orEmpty().removePrefix("www.")
 
@@ -150,6 +143,9 @@ private fun Photo(s: Station) {
 @Composable
 fun Stations() {
     val ctx = LocalContext.current
+    val list by produceState(remember { savedList(ctx) }) {
+        withContext(Dispatchers.IO) { refreshedList(ctx.applicationContext) }?.let { value = it }
+    }
     AccentCard {
         Text("Цікаво знати", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Text("• Вт·год показують, скільки енергії в запасі, а Вт: наскільки потужний прилад можна увімкнути.")
@@ -157,13 +153,15 @@ fun Stations() {
         Text("• UPS: станція сама перемикає прилади на батарею, коли зникає світло.")
         Text("• Не заряджайте станцію на морозі.")
     }
-    Text("11 популярних моделей (від меншої ємності до більшої):", Modifier.fillMaxWidth(),
+    Text("${list.stations.size} популярних моделей (від меншої ємності до більшої):", Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-    STATIONS.forEachIndexed { i, s ->
+    list.stations.forEachIndexed { i, s ->
         AccentCard {
             Text("${i + 1}. ${s.name}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Photo(s)
-            PRICES[s.name]?.let { Text("Середня ціна: $it", style = MaterialTheme.typography.titleSmall) }
+            Text("Середня ціна: близько ${money(s.price)} грн (від ${money(s.priceLow)} до ${money(s.priceHigh)})",
+                style = MaterialTheme.typography.titleSmall)
+            Text("Ціна станом на ${day(s.priceDate)}", style = MaterialTheme.typography.labelSmall)
             Text("Ємність: ${s.wattHours} Вт·год")
             Text("Потужність: ${s.watts}")
             Text("Вага: ${s.weight}")
@@ -177,6 +175,6 @@ fun Stations() {
         }
     }
     Text("Характеристики взяті з сайтів виробників, магазинів та оглядів (січень 2027). Фото показуються з українських сайтів. Версії для різних країн можуть відрізнятися, " +
-        "тому перевіряйте перед купівлею. Це не реклама. Час роботи розрахунковий. Ціни орієнтовні, за пропозиціями магазинів на ek.ua (кінець грудня 2026 – початок січня 2027), вони змінюються.",
+        "тому перевіряйте перед купівлею. Це не реклама. Час роботи розрахунковий. Ціни орієнтовні, за даними ek.ua; перевіряються раз на добу.",
         style = MaterialTheme.typography.bodySmall)
 }
