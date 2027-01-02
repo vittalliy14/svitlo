@@ -288,7 +288,8 @@ class MainActivity : ComponentActivity() {
                 Text("❄ Очікується ${degrees(it)} і відключення: зарядіть павербанк, підготуйте теплі речі.",
                     color = MaterialTheme.colorScheme.primary)
             }
-            // At least a screen high, so that the page can always be scrolled to it.
+            // The queues and all below them are together at least a screen high, so that the page can
+            // always be scrolled to the first queue; spare room stays at the very bottom.
             Column(
                 (if (groups.isEmpty()) Modifier else Modifier.heightIn(min = screen))
                     .onGloballyPositioned { queuesTop = it.positionInRoot().y },
@@ -302,7 +303,6 @@ class MainActivity : ComponentActivity() {
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
-            }
 
                 Box {
                     Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
@@ -335,6 +335,7 @@ class MainActivity : ComponentActivity() {
                 Text(stringResource(R.string.developer_link),
                     Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+            }
             }
             }
         }
