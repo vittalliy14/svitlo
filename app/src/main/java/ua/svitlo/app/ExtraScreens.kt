@@ -76,6 +76,7 @@ fun CallsScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        NoScreenshots()
         Hero(8)
         RelativesCard()
         AccentCard(spacing = 8.dp) {
