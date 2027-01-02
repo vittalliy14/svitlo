@@ -377,6 +377,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hero(5)
+            BackgroundSetup()
             Option(R.string.remind, notify, extra = {
                 if (notify) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(15, 30, 60).forEach { m ->
@@ -409,7 +410,6 @@ class MainActivity : ComponentActivity() {
             }
             if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
             WidgetQueuesCard()
-            BackgroundSetup()
         }
     }
 
