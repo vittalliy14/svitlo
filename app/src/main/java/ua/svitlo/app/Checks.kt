@@ -1,7 +1,6 @@
 package ua.svitlo.app
 
 import android.content.Context
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,7 +8,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 
-private const val RELEASES = "https://api.github.com/repos/vittalliy14/svitlo/releases/latest"
 private const val DOWNLOADS = "https://github.com/vittalliy14/svitlo/releases/"
 
 /** Number of the release: v63 is 63. */
@@ -26,19 +24,27 @@ fun newRelease(ctx: Context): Pair<Int, String>? {
     return if (ownBuild(ctx) in 1 until number && url.startsWith(DOWNLOADS)) number to url else null
 }
 
-/** Blocking. True if GitHub answered. */
+/** The release number in the address GitHub redirects "latest" to, 0 if there is none. */
+fun latestNumber(location: String?): Int =
+    location?.takeIf { "/releases/tag/" in it }?.let { releaseNumber(it.substringAfterLast('/')) } ?: 0
+
+/**
+ * Blocking. True if GitHub answered. The ordinary page is asked, not the API: the API allows only
+ * 60 questions an hour from one address, and a mobile network shares an address between many phones.
+ */
 fun checkRelease(ctx: Context): Boolean = runCatching {
-    val c = URL(RELEASES).openConnection() as HttpURLConnection
+    val c = URL(DOWNLOADS + "latest").openConnection() as HttpURLConnection
     c.connectTimeout = 10000
     c.readTimeout = 10000
-    val text = try {
-        check(c.responseCode == 200)
-        c.inputStream.bufferedReader().readText()
+    c.instanceFollowRedirects = false
+    val number = try {
+        check(c.responseCode in 300..399)
+        latestNumber(c.getHeaderField("Location"))
     } finally { c.disconnect() }
-    val root = JSONObject(text)
+    check(number > 0)
     Store(ctx).prefs.edit()
-        .putInt("latest_build", releaseNumber(root.getString("tag_name")))
-        .putString("latest_url", root.getJSONArray("assets").getJSONObject(0).getString("browser_download_url"))
+        .putInt("latest_build", number)
+        .putString("latest_url", DOWNLOADS + "download/v$number/xsvitlo.apk")
         .putLong("latest_checked", System.currentTimeMillis())
         .apply()
 }.isSuccess

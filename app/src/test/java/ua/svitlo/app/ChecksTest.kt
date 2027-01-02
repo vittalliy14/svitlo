@@ -9,6 +9,12 @@ class ChecksTest {
         assertEquals(0, releaseNumber("latest"))
     }
 
+    @Test fun latestFromTheRedirect() {
+        assertEquals(74, latestNumber("https://github.com/vittalliy14/svitlo/releases/tag/v74"))
+        assertEquals(0, latestNumber("https://github.com/vittalliy14/svitlo/releases"))
+        assertEquals(0, latestNumber(null))
+    }
+
     @Test fun frostNeedsColdAndAnOutage() {
         assertEquals(-12, frostWarning(-12, true))
         assertNull(frostWarning(-12, false))
