@@ -189,6 +189,8 @@ fun PowerbankScreen() {
                     TextButton(onClick = { keep(own.filter { it.first != name }); used = used - name }) { Text("✕") }
                 }
             }
+            Text("Усього: $power Вт", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary)
         }
         AccentCard {
             Text("Свій пристрій:", style = MaterialTheme.typography.titleSmall)
