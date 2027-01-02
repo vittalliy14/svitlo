@@ -122,7 +122,6 @@ class MainActivity : ComponentActivity() {
                     Triple(7, R.string.bag, R.drawable.ic_bag),
                     Triple(8, R.string.calls, R.drawable.ic_phone),
                     Triple(9, R.string.safe, R.drawable.ic_safe),
-                    Triple(10, R.string.shelter, R.drawable.ic_shelter),
                     Triple(12, R.string.first_aid, R.drawable.ic_aid),
                     Triple(13, R.string.outage_safety, R.drawable.ic_shield),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
