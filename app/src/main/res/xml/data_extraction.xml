@@ -1,0 +1,10 @@
+<!-- Android 12 and newer. Only the settings file is copied; map cookies live in another file. -->
+<data-extraction-rules>
+    <!-- To the cloud only end-to-end encrypted, that is when the phone has a screen lock. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="sharedpref" path="svitlo.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="svitlo.xml" />
+    </device-transfer>
+</data-extraction-rules>

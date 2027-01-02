@@ -1,0 +1,4 @@
+<!-- Android 9 to 11: only an encrypted copy of the settings. -->
+<full-backup-content>
+    <include domain="sharedpref" path="svitlo.xml" requireFlags="clientSideEncryption" />
+</full-backup-content>

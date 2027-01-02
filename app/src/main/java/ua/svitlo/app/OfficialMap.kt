@@ -66,14 +66,14 @@ fun AlarmsScreen(onThreats: () -> Unit) {
  */
 private fun saveCookies(ctx: Context, site: Site) {
     val manager = CookieManager.getInstance()
-    Store(ctx).prefs.edit().putString(site.cookies, manager.getCookie(site.url).orEmpty()).apply()
+    Store(ctx).cookies.edit().putString(site.cookies, manager.getCookie(site.url).orEmpty()).apply()
     manager.flush()
 }
 
 private fun restoreCookies(ctx: Context, site: Site) {
     val manager = CookieManager.getInstance()
     val present = manager.getCookie(site.url).orEmpty().split("; ").map { it.substringBefore('=') }.toSet()
-    Store(ctx).prefs.getString(site.cookies, "").orEmpty().split("; ")
+    Store(ctx).cookies.getString(site.cookies, "").orEmpty().split("; ")
         .filter { '=' in it && it.substringBefore('=') !in present }
         .forEach { manager.setCookie(site.url, "$it; Path=/; Secure; Max-Age=2592000") }
 }

@@ -1,0 +1,4 @@
+<!-- Android 8: encrypted copies cannot be demanded, so nothing is copied (the file named here does not exist). -->
+<full-backup-content>
+    <include domain="sharedpref" path="none.xml" />
+</full-backup-content>

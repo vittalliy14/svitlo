@@ -18,6 +18,16 @@ private const val CEK_SOURCE = "https://raw.githubusercontent.com/szheliab/DNIPR
 class Store(context: Context) {
     private val dir = context.filesDir
     val prefs = context.getSharedPreferences("svitlo", Context.MODE_PRIVATE)
+    /** Map cookies: a separate file, which is never backed up. */
+    val cookies = context.getSharedPreferences("cookies", Context.MODE_PRIVATE)
+
+    init {
+        // Versions up to 2.00 kept the cookies among the settings.
+        listOf("neptun_cookies", "map_cookies").filter { prefs.contains(it) }.forEach {
+            cookies.edit().putString(it, prefs.getString(it, "")).apply()
+            prefs.edit().remove(it).apply()
+        }
+    }
 
     var region: String
         get() = prefs.getString("region", null)?.takeIf { it in REGIONS } ?: DEFAULT_REGION
