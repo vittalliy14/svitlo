@@ -70,17 +70,22 @@ fun SafeScreen() {
 @Composable
 fun ShelterScreen() {
     val ctx = LocalContext.current
+    val region = remember { Store(ctx).region }
     var failed by remember { mutableStateOf(false) }
-    Page {
+    var attempt by remember { mutableIntStateOf(0) }
+    // No scrolling of the page itself: a finger on the map must move the map.
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Button(onClick = {
             failed = !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode("укриття")))) &&
                 !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/" + Uri.encode("укриття поруч"))))
         }, modifier = Modifier.fillMaxWidth()) { Text("Показати укриття на карті") }
         if (failed) Text("Не вдалося відкрити карту", color = MaterialTheme.colorScheme.error)
-        Text("Відкриється ваш застосунок карт із пошуком «укриття». Чи працює й чи відчинене конкретне укриття, " +
-            "XSvitlo не знає: перевірте найближчі заздалегідь.")
-        Text("Під час тривоги не шукайте довго: ідіть до відомого вам укриття, а якщо це неможливо, " +
-            "сховайтеся за двома стінами подалі від вікон.")
+        ShelterMap(region, attempt, Modifier.fillMaxWidth().weight(1f))
+        OutlinedButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) { Text("Оновити карту") }
+        Text("Позначки з OpenStreetMap, їх додають волонтери: там не всі укриття, а позначене може бути зачинене. " +
+            "Офіційна карта є в застосунку «Дія» (розділ «Незламність»).", style = MaterialTheme.typography.bodySmall)
+        Text("Під час тривоги не шукайте довго: ідіть до відомого вам укриття або сховайтеся за двома стінами " +
+            "подалі від вікон.", style = MaterialTheme.typography.bodySmall)
     }
 }
 

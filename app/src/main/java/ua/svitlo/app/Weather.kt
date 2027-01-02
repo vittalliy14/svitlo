@@ -10,7 +10,7 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** Latitude and longitude of the regional centre, in the order of [REGIONS]. */
-private val CENTRES = listOf(
+val CENTRES = listOf(
     49.444 to 32.060, 51.498 to 31.289, 48.292 to 25.935, 48.465 to 35.046, 48.922 to 24.711, 49.994 to 36.230,
     49.423 to 26.987, 48.508 to 32.262, 50.450 to 30.524, 50.450 to 30.524, 49.840 to 24.030, 46.975 to 31.995,
     46.482 to 30.723, 49.589 to 34.551, 50.620 to 26.251, 50.907 to 34.798, 49.553 to 25.595, 49.233 to 28.468,

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+html,body,#map{height:100%;margin:0}
+#status{position:absolute;z-index:1000;left:8px;right:8px;bottom:22px;padding:8px 10px;border-radius:10px;
+  background:rgba(20,20,26,.9);color:#fff;font:14px sans-serif;text-align:center}
+</style></head><body>
+<div id="map"></div><div id="status">Завантаження карти…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+var SERVER = 'https://overpass-api.de/api/interpreter';
+function say(t) { document.getElementById('status').textContent = t; }
+if (!window.L) {
+  say('Не вдалося завантажити карту. Перевірте інтернет і натисніть «Оновити карту».');
+} else {
+  var q = new URLSearchParams(location.hash.slice(1));
+  var map = L.map('map').setView([+q.get('lat') || 48.465, +q.get('lon') || 35.046], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  var marks = L.layerGroup().addTo(map), timer, request, shown;
+
+  // Text from the map data is only ever put in as text, never as markup.
+  function popup(tags, at) {
+    var box = document.createElement('div');
+    function line(text, bold) {
+      if (!text) return;
+      var e = document.createElement(bold ? 'b' : 'div');
+      e.textContent = text;
+      box.appendChild(e);
+    }
+    line(tags.name || 'Укриття', true);
+    line([tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(', '));
+    line(tags.description);
+    if (tags.access === 'private' || tags.access === 'no') line('Доступ обмежений');
+    var a = document.createElement('a');
+    a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + at[0] + ',' + at[1];
+    a.textContent = 'Маршрут';
+    box.appendChild(document.createElement('br'));
+    box.appendChild(a);
+    return box;
+  }
+
+  function load() {
+    if (map.getZoom() < 11) { marks.clearLayers(); say('Наблизьте карту, щоб побачити укриття'); return; }
+    var b = map.getBounds();
+    var area = '(' + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (n) { return n.toFixed(5); }).join(',') + ')';
+    var query = '[out:json][timeout:20];(nwr["shelter_type"="bomb_shelter"]' + area +
+      ';nwr["bunker_type"="bomb_shelter"]' + area + ';);out center 500;';
+    if (query === shown) return;
+    if (request) request.abort();
+    request = new AbortController();
+    say('Шукаю укриття…');
+    fetch(SERVER, { method: 'POST', body: new URLSearchParams({ data: query }), signal: request.signal })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        shown = query;
+        marks.clearLayers();
+        var n = 0;
+        data.elements.forEach(function (e) {
+          var at = e.center ? [e.center.lat, e.center.lon] : [e.lat, e.lon];
+          if (at[0] === undefined) return;
+          n++;
+          L.circleMarker(at, { radius: 9, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 })
+            .bindPopup(popup(e.tags || {}, at)).addTo(marks);
+        });
+        say(n ? 'Укриттів на цій ділянці: ' + n : 'Тут в OpenStreetMap укриттів не позначено');
+      })
+      .catch(function (e) {
+        if (e.name !== 'AbortError') say('Не вдалося завантажити укриття. Посуньте карту, щоб спробувати ще раз.');
+      });
+  }
+  map.on('moveend', function () { clearTimeout(timer); timer = setTimeout(load, 800); });
+  load();
+}
+</script></body></html>

@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
-        ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = tab != 3 || drawer.isOpen, drawerContent = {
+        ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = (tab != 3 && tab != 10) || drawer.isOpen, drawerContent = {
             ModalDrawerSheet {
               // The list is longer than a screen.
               Column(Modifier.verticalScroll(rememberScrollState())) {
