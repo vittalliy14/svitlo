@@ -92,7 +92,7 @@ fun Hero(tab: Int, modifier: Modifier = Modifier, short: Boolean = false) {
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = if (short) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(if (short) 34.dp else 52.dp).background(style.bright, CircleShape),
+            Box(Modifier.size(if (short) 34.dp else 52.dp).background(if (style.icon == R.drawable.ic_bolt) Color.White else style.bright, CircleShape),
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(style.icon), null, Modifier.size(if (short) 22.dp else 30.dp),
                     // The app's own icon keeps its colours.
