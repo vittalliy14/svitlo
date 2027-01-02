@@ -16,6 +16,15 @@ class StationToolsTest {
     }
 
     @Test
+    fun betterValueIsMarked() {
+        assertEquals(0, better(12.0, 18.0, lower = true))
+        assertEquals(1, better(286.0, 288.0))
+        assertEquals(-1, better(22.0, 22.0))
+        assertEquals(-1, better(null, 10.0))
+        assertEquals(3000.0, firstNumber("понад 3000 до 80 %")!!, 0.0)
+    }
+
+    @Test
     fun kettleNeedsAStrongStation() {
         val found = suitable(stations, listOf(kettle), 8)
         assertTrue(found.isNotEmpty() && found.all { it.ratedWatts >= 2000 })

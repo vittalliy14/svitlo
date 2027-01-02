@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -140,23 +143,56 @@ internal fun CompareStations(stations: List<Station>) {
     val a = stations.firstOrNull { it.name == first } ?: return
     val b = stations.firstOrNull { it.name == second } ?: return
 
+    // One row of the table; the better of the two values stands out.
     @Composable
-    fun Line(label: String, value: (Station) -> String) {
-        Text(label, Modifier.fillMaxWidth().padding(top = 6.dp), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(value(a), Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text(value(b), Modifier.weight(1f), textAlign = TextAlign.Center)
+    fun Line(label: String, better: Int, left: String, right: String) {
+        HorizontalDivider()
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(0.9f), style = MaterialTheme.typography.labelMedium)
+            listOf(left, right).forEachIndexed { i, value ->
+                val best = better == i
+                Text(value, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (best) FontWeight.Bold else null,
+                    color = if (best) MaterialTheme.colorScheme.primary else Color.Unspecified)
+            }
         }
     }
+    // The second line holds the peak power or the share of capacity left.
+    fun twoLines(value: String?) = value?.replace(" (", "\n(")?.replace(Regex("(?<=\\d) до "), "\nдо ") ?: "немає даних"
     AccentCard(spacing = 0.dp) {
-        Line("Модель") { it.name }
-        Line("Середня ціна") { "${money(it.price)} грн" }
-        Line("Ємність") { "${it.wattHours} Вт·год" }
-        Line("Потужність") { it.watts }
-        Line("Вага") { it.weight }
-        Line("Перемикання UPS") { it.ups ?: "немає даних" }
-        Line("Ресурс, циклів") { it.cycles ?: "немає даних" }
-        Line("Роутер і термінал") { "≈ ${it.routerHours} год" }
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.weight(0.9f))
+            listOf(a.name, b.name).forEach {
+                Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Line("Ціна", better(a.price.toDouble(), b.price.toDouble(), lower = true),
+            "${money(a.price)} грн", "${money(b.price)} грн")
+        Line("Ємність", better(a.wattHours.toDouble(), b.wattHours.toDouble()),
+            "${a.wattHours} Вт·год", "${b.wattHours} Вт·год")
+        Line("Потужність", better(a.ratedWatts.toDouble(), b.ratedWatts.toDouble()), twoLines(a.watts), twoLines(b.watts))
+        Line("Вага", better(a.kilograms, b.kilograms, lower = true), a.weight, b.weight)
+        Line("Перемикання UPS", better(firstNumber(a.ups), firstNumber(b.ups), lower = true),
+            a.ups ?: "немає даних", b.ups ?: "немає даних")
+        // Cycle counts compare only when they are stated down to the same share of capacity.
+        val same = a.cycles?.substringAfter(" до ", "") == b.cycles?.substringAfter(" до ", "")
+        Line("Ресурс, циклів", if (same) better(firstNumber(a.cycles), firstNumber(b.cycles)) else -1,
+            twoLines(a.cycles), twoLines(b.cycles))
+        Line("Роутер і термінал", better(a.routerHours.toDouble(), b.routerHours.toDouble()),
+            "≈ ${a.routerHours} год", "≈ ${b.routerHours} год")
     }
+    Text("Кращий показник виділено жирним і кольором.", Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
 }
+
+/** 0 when the first value is better, 1 when the second, -1 when they are equal or one is unknown. */
+internal fun better(first: Double?, second: Double?, lower: Boolean = false): Int = when {
+    first == null || second == null || first == second -> -1
+    (first < second) == lower -> 0
+    else -> 1
+}
+
+/** "понад 3000 до 80 %" is 3000. */
+internal fun firstNumber(text: String?): Double? = text?.let { Regex("\\d+").find(it)?.value?.toDouble() }
