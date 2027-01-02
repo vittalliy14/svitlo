@@ -100,5 +100,7 @@ fun shareText(ctx: Context, store: Store, s: Schedule, groups: List<String>, tod
         appendLine("Графік відключень на ${fullDay(today)}")
         groups.forEach { appendLine(store.title(ctx, it) + ": " + outageLine(s.slots(it, today))) }
         if (s.emergency) appendLine("⚠ Аварійні відключення: графік може не діяти")
-        append("⚡XSvitlo")
+        appendLine("⚡XSvitlo")
+        // Always the file of the newest release.
+        append("Встановити застосунок: https://github.com/vittalliy14/svitlo/releases/latest/download/xsvitlo.apk")
     }
