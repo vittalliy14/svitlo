@@ -43,7 +43,9 @@ private fun Content(ctx: Context) {
     currentState(REDRAW) // redraw when tick() changes it
     val store = Store(ctx)
     val s = store.load()
-    val groups = store.groups
+    // One queue if it was chosen in the settings and is still there, otherwise all.
+    val only = store.prefs.getString("widget_group", "").orEmpty()
+    val groups = store.groups.let { all -> if (only in all) listOf(only) else all }
     val now = ZonedDateTime.now(KYIV)
     val wide = LocalSize.current.width >= WIDE.width
     val text = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
