@@ -153,6 +153,14 @@ fun SafeScreen() {
                 ) {
                     Text(if (help) "🆘 Потрібна допомога" else "✅ Я в безпеці", style = MaterialTheme.typography.titleLarge)
                 }
+                // The numbers added on the emergency calls page.
+                val relatives = remember { store.relatives() }
+                if (relatives.isNotEmpty()) FilledTonalButton(
+                    onClick = { smsRelatives(ctx, relatives, messageText(text, hhmm(ZonedDateTime.now(KYIV)), place)) },
+                    modifier = Modifier.fillMaxWidth(), enabled = text.isNotBlank()
+                ) { Text("SMS рідним: " + relatives.joinToString { it.name }) }
+                else Text("Щоб надсилати SMS одразу рідним, додайте їхні номери на сторінці «Екстрені виклики».",
+                    style = MaterialTheme.typography.bodySmall)
                 if (help) {
                     Text("Повідомлення не замінює виклик рятувальників. Якщо є загроза життю, телефонуйте.")
                     OutlinedButton(onClick = { open(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:112"))) },

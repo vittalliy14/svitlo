@@ -384,6 +384,7 @@ fun UpdateScreen() {
         }
         if (!busy) release?.let { DownloadCard(it) }
         OutlinedButton(onClick = { look() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Перевірити") }
+        WhatsNewCard()
     }
 }
 

@@ -77,6 +77,7 @@ fun CallsScreen() {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Hero(8)
+        RelativesCard()
         AccentCard(spacing = 8.dp) {
             listOf(
                 listOf("101" to "Рятувальники", "102" to "Поліція"),
