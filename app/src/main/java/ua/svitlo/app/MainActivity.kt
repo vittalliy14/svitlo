@@ -599,6 +599,7 @@ class MainActivity : ComponentActivity() {
             AccentCard {
                 Text("Дата створення: 01.01.2027")
                 Text("Дата розробки: 01.01.2027")
+                Text("Дата розробки: 01.01.2027")
                 Text(stringResource(R.string.version, versionName))
                 Text(stringResource(R.string.developer, "Віталій ОНИЩЕНКО"))
             }
