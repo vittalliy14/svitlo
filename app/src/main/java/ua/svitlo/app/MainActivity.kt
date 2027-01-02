@@ -29,12 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -234,7 +238,9 @@ class MainActivity : ComponentActivity() {
             onRefresh = { refreshing = true; refresh() },
             modifier = Modifier.fillMaxSize()
         ) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { screenTop = it.positionInRoot().y }) {
+            val screen = maxHeight
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Hero(0)
                 val names = resources.getStringArray(R.array.region_names)
@@ -280,6 +286,12 @@ class MainActivity : ComponentActivity() {
                 Text("❄ Очікується ${degrees(it)} і відключення: зарядіть павербанк, підготуйте теплі речі.",
                     color = MaterialTheme.colorScheme.primary)
             }
+            // At least a screen high, so that the page can always be scrolled to it.
+            Column(
+                (if (groups.isEmpty()) Modifier else Modifier.heightIn(min = screen))
+                    .onGloballyPositioned { queuesTop = it.positionInRoot().y },
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
                 if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
                 s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -288,6 +300,7 @@ class MainActivity : ComponentActivity() {
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
+            }
 
                 Box {
                     Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
@@ -320,6 +333,7 @@ class MainActivity : ComponentActivity() {
                 Text(stringResource(R.string.developer_link),
                     Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onInfo).padding(horizontal = 16.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+            }
             }
         }
     }
