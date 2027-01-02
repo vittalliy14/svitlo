@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -128,24 +129,78 @@ fun PowerbankScreen() {
     // A battery is stated in ampere hours, a power bank in milliampere hours.
     var ampHours by remember { mutableStateOf("100") }
     var home by remember { mutableStateOf(setOf<String>()) }
+    // Watts the person has set for the listed devices, saved as "name<tab>watts" lines.
+    var changed by remember {
+        mutableStateOf(store.prefs.getString("pb_watts", "").orEmpty().split("\n").mapNotNull { line ->
+            line.split("\t").takeIf { it.size == 2 }?.let { (name, watts) -> watts.toIntOrNull()?.let { name to it } }
+        }.toMap())
+    }
+    fun change(map: Map<String, Int>) {
+        changed = map
+        store.prefs.edit().putString("pb_watts", map.entries.joinToString("\n") { "${it.key}\t${it.value}" }).apply()
+    }
+    fun watts(name: String, usual: Int) = changed[name] ?: usual
+    // The device whose watts are being typed: name, the watts now, and whether it is the person's own.
+    var editing by remember { mutableStateOf<Triple<String, Int, Boolean>?>(null) }
     // A power bank states its capacity at 3.7 V and about two thirds reaches the devices.
     // A battery states it at its own voltage; half of it is counted.
     val energy = if (battery) (ampHours.replace(',', '.').toDoubleOrNull() ?: 0.0) * volts * 0.5
         else (capacity.toIntOrNull() ?: 0) / 1000.0 * 3.7 * 0.65
-    val power = (if (router) 6 else 0) + (if (terminal) 5 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0) +
+    val power = (if (router) watts("Wi‑Fi роутер", 6) else 0) + (if (terminal) watts("Оптоволоконний термінал", 5) else 0) +
+        (if (lamp) watts("USB-лампа", 3) else 0) + (if (laptop) watts("Ноутбук", 45) else 0) +
         own.filter { it.first in used }.sumOf { it.second } +
-        if (battery) HOME_DEVICES.filter { it.first in home }.sumOf { it.second } else 0
+        if (battery) HOME_DEVICES.filter { it.first in home }.sumOf { watts(it.first, it.second) } else 0
+
+    /** A tap on the name ticks the device, the pencil changes its watts. */
+    @Composable
+    fun Device(label: String, checked: Boolean, onChange: (Boolean) -> Unit, onEdit: () -> Unit, onRemove: (() -> Unit)? = null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(checked, onCheckedChange = null)
+                Spacer(Modifier.width(10.dp))
+                Text(label)
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                Icon(painterResource(R.drawable.ic_edit), "Змінити Вт", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            if (onRemove != null) TextButton(onClick = onRemove) { Text("✕") }
+        }
+    }
 
     @Composable
-    fun Device(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-        Row(
-            Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(checked, onCheckedChange = null)
-            Spacer(Modifier.width(10.dp))
-            Text(label)
-        }
+    fun Listed(name: String, usual: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+        val now = watts(name, usual)
+        Device("$name (" + (if (now == usual) "близько " else "") + "$now Вт)", checked, onChange,
+            onEdit = { editing = Triple(name, now, false) })
+    }
+
+    editing?.let { (name, now, mine) ->
+        var typed by remember(name, mine) { mutableStateOf(now.toString()) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(name) },
+            text = {
+                Column {
+                    OutlinedTextField(typed, { typed = it.filter(Char::isDigit).take(4) }, singleLine = true,
+                        label = { Text("Вт") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    if (!mine && name in changed) TextButton(onClick = { change(changed - name); editing = null }) {
+                        Text("Повернути стандартне значення")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = (typed.toIntOrNull() ?: 0) > 0, onClick = {
+                    val value = typed.toInt()
+                    if (mine) keep(own.map { if (it.first == name) name to value else it })
+                    else if (value != now) change(changed + (name to value))
+                    editing = null
+                }) { Text("Зберегти") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Скасувати") } }
+        )
     }
 
     Page(11) {
@@ -174,20 +229,17 @@ fun PowerbankScreen() {
         }
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
         AccentCard(spacing = 0.dp) {
-            Device("Wi‑Fi роутер (близько 6 Вт)", router) { router = it }
-            Device("Оптоволоконний термінал (близько 5 Вт)", terminal) { terminal = it }
-            Device("USB-лампа (близько 3 Вт)", lamp) { lamp = it }
-            Device("Ноутбук (близько 45 Вт)", laptop) { laptop = it }
-            if (battery) HOME_DEVICES.forEach { (name, watts) ->
-                Device("$name (близько $watts Вт)", name in home) { home = if (it) home + name else home - name }
+            Listed("Wi‑Fi роутер", 6, router) { router = it }
+            Listed("Оптоволоконний термінал", 5, terminal) { terminal = it }
+            Listed("USB-лампа", 3, lamp) { lamp = it }
+            Listed("Ноутбук", 45, laptop) { laptop = it }
+            if (battery) HOME_DEVICES.forEach { (name, usual) ->
+                Listed(name, usual, name in home) { home = if (it) home + name else home - name }
             }
             own.forEach { (name, watts) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        Device("$name ($watts Вт)", name in used) { used = if (it) used + name else used - name }
-                    }
-                    TextButton(onClick = { keep(own.filter { it.first != name }); used = used - name }) { Text("✕") }
-                }
+                Device("$name ($watts Вт)", name in used, { used = if (it) used + name else used - name },
+                    onEdit = { editing = Triple(name, watts, true) },
+                    onRemove = { keep(own.filter { it.first != name }); used = used - name })
             }
             Text("Усього: $power Вт", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary)
