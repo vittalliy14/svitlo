@@ -70,22 +70,9 @@ fun StatsScreen() {
     }
 }
 
-private val BAG = listOf(
-    "Документи та їх копії", "Готівка та банківські картки", "Питна вода", "Їжа, що довго зберігається",
-    "Ліки, які приймаєте щодня", "Аптечка", "Ліхтарик і батарейки", "Заряджений павербанк і кабелі",
-    "Радіоприймач на батарейках", "Теплий одяг і зручне взуття", "Запасні ключі", "Засоби гігієни",
-    "Свисток", "Папірець із телефонами рідних"
-)
-
 @Composable
-fun BagScreen() {
+fun CallsScreen() {
     val ctx = LocalContext.current
-    val store = remember { Store(ctx) }
-    var done by remember { mutableStateOf(store.prefs.getStringSet("bag", emptySet()).orEmpty().toSet()) }
-    fun save(items: Set<String>) {
-        done = items
-        store.prefs.edit().putStringSet("bag", items).apply()
-    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -106,6 +93,29 @@ fun BagScreen() {
                 }
             }
         }
+    }
+}
+
+private val BAG = listOf(
+    "Документи та їх копії", "Готівка та банківські картки", "Питна вода", "Їжа, що довго зберігається",
+    "Ліки, які приймаєте щодня", "Аптечка", "Ліхтарик і батарейки", "Заряджений павербанк і кабелі",
+    "Радіоприймач на батарейках", "Теплий одяг і зручне взуття", "Запасні ключі", "Засоби гігієни",
+    "Свисток", "Папірець із телефонами рідних"
+)
+
+@Composable
+fun BagScreen() {
+    val ctx = LocalContext.current
+    val store = remember { Store(ctx) }
+    var done by remember { mutableStateOf(store.prefs.getStringSet("bag", emptySet()).orEmpty().toSet()) }
+    fun save(items: Set<String>) {
+        done = items
+        store.prefs.edit().putStringSet("bag", items).apply()
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         val packed = done.count { it in BAG }
         Text("Тривожна валіза: зібрано $packed з ${BAG.size}", style = MaterialTheme.typography.titleMedium)
         // An empty strip that fills with green as the boxes are ticked.

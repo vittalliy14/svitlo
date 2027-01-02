@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
                     Triple(4, R.string.threats, R.drawable.ic_threats),
                     Triple(7, R.string.bag, R.drawable.ic_bag),
+                    Triple(8, R.string.calls, R.drawable.ic_phone),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
                     Triple(6, R.string.stats, R.drawable.ic_stats),
                     Triple(1, R.string.info, R.drawable.ic_info)
@@ -110,7 +111,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; else -> R.string.info }),
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
                     // Quick links: from Home to the alert map, from the other pages back Home.
                     Spacer(Modifier.weight(1f))
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
                     5 -> Settings()
                     6 -> StatsScreen()
                     7 -> BagScreen()
+                    8 -> CallsScreen()
                     else -> Info()
                 }
             }
