@@ -48,3 +48,43 @@ fun ShelterMap(region: String, attempt: Int, modifier: Modifier) {
         onRelease = { it.destroy() }
     )
 }
+
+/** A shelter map made by someone else, shown as a web page. */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun ShelterSite(url: String, attempt: Int, modifier: Modifier) {
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            WebView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.useWideViewPort = true
+                settings.loadWithOverviewMode = true
+                settings.builtInZoomControls = true
+                settings.displayZoomControls = false
+                settings.allowFileAccess = false
+                // Web pages stay here; routes, phone numbers and app links go to their apps.
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        val to = request.url
+                        if (to.scheme == "https" && !to.path.orEmpty().startsWith("/maps/dir")) return false
+                        if (to.scheme in listOf("https", "http", "geo", "tel"))
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, to)) }
+                        return true
+                    }
+                }
+            }
+        },
+        update = { web ->
+            if (web.tag != url + attempt) {
+                web.tag = url + attempt
+                web.loadUrl(url)
+            }
+        },
+        onRelease = { it.destroy() }
+    )
+}

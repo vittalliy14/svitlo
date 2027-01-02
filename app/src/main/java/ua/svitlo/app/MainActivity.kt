@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
     private var failed by mutableStateOf(false)
     /** The spinner of the swipe down on Home. */
     private var refreshing by mutableStateOf(false)
+    /** A newer version to offer, and the one the person has already put off. */
+    private var offer by mutableStateOf<Pair<Int, String>?>(null)
+    private var putOff = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +56,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { Screen() }
+                offer?.let { (number, url) ->
+                    val later = { putOff = number; offer = null }
+                    AlertDialog(
+                        onDismissRequest = later,
+                        title = { Text("Доступне оновлення") },
+                        text = { Text("Вийшла нова версія XSvitlo $number.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                later()
+                                runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                            }) { Text("Завантажити") }
+                        },
+                        dismissButton = { TextButton(onClick = later) { Text("Пізніше") } }
+                    )
+                }
             }
         }
     }
@@ -60,6 +78,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        // Every opening of the app asks GitHub for a newer version; without internet the last answer stands.
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { checkRelease(applicationContext) }
+            offer = newRelease(applicationContext)?.takeIf { it.first != putOff }
+            version++
+        }
     }
 
     private fun refresh() {
