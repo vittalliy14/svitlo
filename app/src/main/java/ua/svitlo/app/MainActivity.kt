@@ -112,13 +112,11 @@ class MainActivity : ComponentActivity() {
                     }
                     Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; else -> R.string.info }),
                         style = MaterialTheme.typography.titleLarge)
-                    // Quick links: from Home to the alert map, from the map and the weather back Home.
-                    if (tab != 1) {
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
-                            Text(stringResource(if (tab == 0) R.string.alarm_map else R.string.home),
-                                style = MaterialTheme.typography.titleMedium)
-                        }
+                    // Quick links: from Home to the alert map, from the other pages back Home.
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
+                        Text(stringResource(if (tab == 0) R.string.alarm_map else R.string.home),
+                            style = MaterialTheme.typography.titleMedium)
                     }
                 }
                 when (tab) {
@@ -472,14 +470,24 @@ class MainActivity : ComponentActivity() {
         val versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_bolt), null, Modifier.size(40.dp), tint = Color.Unspecified)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.version, versionName))
                     Text(stringResource(R.string.developer, "Vitalii Onyshchenko"))
                 }
             }
-            Text(stringResource(R.string.about))
+            // One feature per line of the text; the number stands apart so that long lines stay aligned.
+            stringResource(R.string.about).split("\n").forEachIndexed { i, line ->
+                Row {
+                    Text("${i + 1}.", Modifier.width(28.dp))
+                    Text(line, Modifier.weight(1f))
+                }
+            }
         }
     }
 }
