@@ -119,7 +119,7 @@ class Store(context: Context) {
     /** What ДТЕК says for the region, for ЦЕК to show when it says nothing itself; old data is not repeated. */
     fun borrowedWarnings(emergency: String): List<String> =
         if (System.currentTimeMillis() - checkedAt(DEFAULT_REGION) > 3 * 3600_000L) emptyList()
-        else warnings(DEFAULT_REGION, emergency).map { "За даними ДТЕК: $it" }
+        else warnings(DEFAULT_REGION, emergency)
 
     /** Blocking. The shown schedule and the other supplier's, if the widget has its queues. */
     fun refresh(): Boolean {

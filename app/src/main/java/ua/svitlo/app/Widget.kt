@@ -84,7 +84,7 @@ private fun Content(ctx: Context) {
             store.warnings(source, emergencyText).map { supplier + it }
         }.ifEmpty {
             // Only ЦЕК queues on the widget and ЦЕК is silent: ДТЕК's word for the region.
-            if ("cek" in schedules.keys && "dnipro" !in schedules.keys) store.borrowedWarnings(emergencyText) else emptyList()
+            if ("cek" in schedules.keys && "dnipro" !in schedules.keys) store.borrowedWarnings(emergencyText).map { "За даними ДТЕК: $it" } else emptyList()
         }.take(3).forEach {
             Text("⚠ $it", style = warning, maxLines = 3, modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp, start = 4.dp, end = 4.dp))
         }
