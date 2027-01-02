@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,7 +68,7 @@ private const val LIST_URL =
 private const val DAY = 24 * 3600_000L
 
 /** The newer of the list that came with the app and the one fetched later. */
-private fun savedList(ctx: Context): StationList {
+internal fun savedList(ctx: Context): StationList {
     val own = parseStations(ctx.assets.open("stations.json").use { it.readLimited() })
     val fetched = runCatching { parseStations(File(ctx.filesDir, "stations.json").readText()) }.getOrNull()
     return if (fetched != null && fetched.updated >= own.updated) fetched else own
@@ -90,7 +92,7 @@ private fun refreshedList(ctx: Context): StationList? = runCatching {
     savedList(ctx)
 }.getOrNull()
 
-private fun money(value: Int) = "%,d".format(Locale.US, value).replace(',', ' ')
+internal fun money(value: Int) = "%,d".format(Locale.US, value).replace(',', ' ')
 
 /** "2027-01-02" as "02.01.2027". */
 private fun day(date: String) = date.split("-").reversed().joinToString(".")
@@ -146,6 +148,29 @@ fun Stations() {
     val list by produceState(remember { savedList(ctx) }) {
         withContext(Dispatchers.IO) { refreshedList(ctx.applicationContext) }?.let { value = it }
     }
+    val store = remember { Store(ctx) }
+    var mine by remember { mutableStateOf(store.prefs.getString("my_station", null)) }
+    fun choose(name: String) {
+        mine = if (mine == name) null else name
+        store.prefs.edit().putString("my_station", mine).apply()
+    }
+    var view by remember { mutableIntStateOf(0) }
+    var order by remember { mutableIntStateOf(0) }
+    var limit by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Список", "Підбір", "Порівняння").forEachIndexed { i, label ->
+            FilterChip(view == i, { view = i }, { Small(label) }, Modifier.weight(1f))
+        }
+    }
+    if (view == 1) {
+        PickStation(list.stations, mine, ::choose)
+        return
+    }
+    if (view == 2) {
+        CompareStations(list.stations)
+        return
+    }
+    list.stations.firstOrNull { it.name == mine }?.let { MyStationSummary(store, it) }
     AccentCard {
         Text("Цікаво знати", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Text("• Вт·год показують, скільки енергії в запасі, а Вт: наскільки потужний прилад можна увімкнути.")
@@ -153,9 +178,29 @@ fun Stations() {
         Text("• UPS: станція сама перемикає прилади на батарею, коли зникає світло.")
         Text("• Не заряджайте станцію на морозі.")
     }
-    Text("${list.stations.size} популярних моделей (від меншої ємності до більшої):", Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-    list.stations.forEachIndexed { i, s ->
+    Text("Сортувати за:", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Ємність", "Ціна", "Вага").forEachIndexed { i, label ->
+            FilterChip(order == i, { order = i }, { Small(label) }, Modifier.weight(1f))
+        }
+    }
+    Text("Ціна:", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Int.MAX_VALUE to "Усі", 30_000 to "до 30 тис.", 60_000 to "до 60 тис.").forEach { (value, label) ->
+            FilterChip(limit == value, { limit = value }, { Small(label) }, Modifier.weight(1f))
+        }
+    }
+    val shown = list.stations.filter { it.price <= limit }.let { all ->
+        when (order) {
+            1 -> all.sortedBy { it.price }
+            2 -> all.sortedBy { it.kilograms }
+            else -> all
+        }
+    }
+    val how = listOf("від меншої ємності до більшої", "від дешевших до дорожчих", "від легших до важчих")[order]
+    Text((if (limit == Int.MAX_VALUE) "${shown.size} популярних моделей" else "Моделей: ${shown.size}") + " ($how):",
+        Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    shown.forEachIndexed { i, s ->
         AccentCard {
             Text("${i + 1}. ${s.name}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Photo(s)
@@ -169,6 +214,7 @@ fun Stations() {
             s.cycles?.let { Text("Ресурс, циклів: $it") }
             Text("Підійде для: ${s.goodFor}")
             Text("Роутер і термінал: приблизно ${s.routerHours} год")
+            MineButton(s, mine, ::choose)
             OutlinedButton(onClick = {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.page))) }
             }, modifier = Modifier.fillMaxWidth()) { Text("Докладніше: " + site(s.page)) }

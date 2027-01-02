@@ -62,8 +62,12 @@ private val HOME_DEVICES = listOf(
 
 /** A name that has to stay on one line in a third of the screen. */
 @Composable
-private fun Small(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+internal fun Small(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
     fontSize = 12.sp, maxLines = 1, softWrap = false)
+
+/** Every listed device of the calculator with its usual watts. */
+internal val CALCULATOR_DEVICES = listOf("Wi‑Fi роутер" to 6, "Оптоволоконний термінал" to 5, "USB-лампа" to 3, "Ноутбук" to 45) +
+    HOME_DEVICES
 
 /** A chip's name in the middle of the chip. */
 @Composable

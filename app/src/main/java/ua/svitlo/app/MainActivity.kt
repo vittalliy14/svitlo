@@ -347,6 +347,7 @@ class MainActivity : ComponentActivity() {
                 }
                 if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
 
+                MyStationCard(store, s, groups, now)
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
