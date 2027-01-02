@@ -111,9 +111,10 @@ fun PowerbankScreen() {
         store.prefs.edit().putString("pb_own", list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
     }
     var battery by remember { mutableStateOf(false) }
+    var volts by remember { mutableIntStateOf(12) }
     // A power bank states its capacity at 3.7 V and about two thirds reaches the devices.
-    // The same figure on a 12 V battery is over three times the energy; half of it is counted.
-    val energy = (capacity.toIntOrNull() ?: 0) / 1000.0 * if (battery) 12 * 0.5 else 3.7 * 0.65
+    // A battery states it at its own voltage; half of it is counted.
+    val energy = (capacity.toIntOrNull() ?: 0) / 1000.0 * if (battery) volts * 0.5 else 3.7 * 0.65
     val power = (if (router) 6 else 0) + (if (terminal) 5 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0) +
         own.filter { it.first in used }.sumOf { it.second }
 
@@ -132,7 +133,12 @@ fun PowerbankScreen() {
     Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!battery, { battery = false }, { Text("Павербанк") }, Modifier.weight(1f))
-            FilterChip(battery, { battery = true }, { Text("Акумулятор 12 В") }, Modifier.weight(1f))
+            FilterChip(battery, { battery = true }, { Text("Акумулятор") }, Modifier.weight(1f))
+        }
+        if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(12, 24, 48).forEach { v ->
+                FilterChip(volts == v, { volts = v }, { Text("$v В") }, Modifier.weight(1f))
+            }
         }
         OutlinedTextField(capacity, { capacity = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(),
             label = { Text("Ємність павербанка або акумулятора, мА·год") }, singleLine = true,
