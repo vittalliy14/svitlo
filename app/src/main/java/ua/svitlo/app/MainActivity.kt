@@ -1,7 +1,9 @@
 package ua.svitlo.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,6 +48,14 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
+/** The page a shortcut of the app's icon opens, or null for an ordinary start. */
+private fun shortcutPage(action: String?): Int? = when (action) {
+    "ua.svitlo.app.SOS" -> 9
+    "ua.svitlo.app.CALLS" -> 8
+    "ua.svitlo.app.NEWS" -> 16
+    else -> null
+}
+
 class MainActivity : ComponentActivity() {
     private var version by mutableIntStateOf(0)
     private var failed by mutableStateOf(false)
@@ -55,13 +65,35 @@ class MainActivity : ComponentActivity() {
     private var offer by mutableStateOf<Pair<Int, String>?>(null)
     private var putOff = 0
 
+    /** The first start's step by step setup is on the screen. */
+    private var wizard by mutableStateOf(false)
+
+    /** Larger letters are applied to the whole app before it draws anything. */
+    override fun attachBaseContext(base: Context) {
+        val large = base.getSharedPreferences("svitlo", Context.MODE_PRIVATE).getBoolean("large_text", false)
+        super.attachBaseContext(if (!large) base else base.createConfigurationContext(
+            Configuration(base.resources.configuration).apply { fontScale *= 1.2f }
+        ))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("wizard", wizard)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RefreshWorker.schedule(this)
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        // A shortcut of the icon goes straight to its page: help must not wait for any setup.
+        val shortcut = shortcutPage(intent?.action)
+        wizard = savedInstanceState?.getBoolean("wizard") ?: (shortcut == null && wizardNeeded(Store(this)))
+        // The setup asks for permissions in its own step.
+        if (Build.VERSION.SDK_INT >= 33 && !wizard) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { Screen() }
+                Surface(Modifier.fillMaxSize()) {
+                    if (wizard) Wizard(onDone = { wizard = false; refresh() }) else Screen(shortcut ?: 0)
+                }
                 offer?.let { (number, url) ->
                     val later = { putOff = number; offer = null }
                     AlertDialog(
@@ -104,8 +136,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Screen() {
-        var tab by rememberSaveable { mutableIntStateOf(0) }
+    private fun Screen(first: Int) {
+        var tab by rememberSaveable { mutableIntStateOf(first) }
         // The pages opened before this one, the newest last; Back walks through them.
         var history by rememberSaveable { mutableStateOf(intArrayOf()) }
         fun go(page: Int) {
@@ -362,6 +394,7 @@ class MainActivity : ComponentActivity() {
         var changes by remember { mutableStateOf(store.notifyChanges) }
         var quiet by remember { mutableStateOf(store.quiet) }
         var emergency by remember { mutableStateOf(store.notifyEmergency) }
+        val largeText = remember { store.prefs.getBoolean("large_text", false) }
         var frost by remember { mutableStateOf(store.frost) }
 
         // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
@@ -418,6 +451,14 @@ class MainActivity : ComponentActivity() {
             }
             if (voiceFailed) Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
             WidgetQueuesCard()
+            Option(R.string.large_text, largeText) {
+                // Saved at once: the screen is built again straight after.
+                store.prefs.edit().putBoolean("large_text", it).commit()
+                recreate()
+            }
+            OutlinedButton(onClick = { wizard = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Помічник налаштування")
+            }
         }
     }
 

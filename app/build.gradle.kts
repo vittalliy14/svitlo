@@ -10,8 +10,8 @@ android {
         applicationId = "ua.svitlo.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 117
-        versionName = "2.16"
+        versionCode = 118
+        versionName = "2.17"
         // The release is tagged with this number, so the app can tell that a newer one exists.
         resValue("string", "build_number", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }

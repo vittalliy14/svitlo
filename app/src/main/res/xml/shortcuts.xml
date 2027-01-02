@@ -1,0 +1,17 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="sos" android:enabled="true" android:icon="@drawable/shortcut_sos"
+        android:shortcutShortLabel="@string/shortcut_sos">
+        <intent android:action="ua.svitlo.app.SOS" android:targetPackage="ua.svitlo.app"
+            android:targetClass="ua.svitlo.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="calls" android:enabled="true" android:icon="@drawable/shortcut_calls"
+        android:shortcutShortLabel="@string/shortcut_calls">
+        <intent android:action="ua.svitlo.app.CALLS" android:targetPackage="ua.svitlo.app"
+            android:targetClass="ua.svitlo.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="news" android:enabled="true" android:icon="@drawable/shortcut_news"
+        android:shortcutShortLabel="@string/shortcut_news">
+        <intent android:action="ua.svitlo.app.NEWS" android:targetPackage="ua.svitlo.app"
+            android:targetClass="ua.svitlo.app.MainActivity" />
+    </shortcut>
+</shortcuts>
