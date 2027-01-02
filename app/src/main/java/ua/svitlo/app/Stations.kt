@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,6 +40,21 @@ internal class Station(
 }
 
 /** From the smallest capacity to the largest. */
+/** Typical price and the spread in Ukrainian shops in hryvnias, from ek.ua listings around 1 January 2027. */
+private val PRICES = mapOf(
+    "EcoFlow RIVER 3 Plus" to "близько 18 500 грн (від 16 000 до 25 700)",
+    "Anker SOLIX C300X" to "близько 12 700 грн (від 11 700 до 17 100)",
+    "Bluetti AC70" to "близько 30 000 грн (від 25 000 до 39 600)",
+    "EcoFlow DELTA 2" to "близько 30 000 грн (від 25 900 до 46 700)",
+    "EcoFlow DELTA 3 Plus" to "близько 36 500 грн (від 29 000 до 63 600)",
+    "Anker SOLIX C1000X Gen 2" to "близько 29 500 грн (від 25 300 до 44 000)",
+    "Jackery Explorer 1000 v2" to "близько 24 500 грн (від 22 600 до 34 400)",
+    "Bluetti AC180" to "близько 42 000 грн (від 35 000 до 77 600)",
+    "Bluetti AC200L" to "близько 80 000 грн (від 54 000 до 98 400)",
+    "EcoFlow DELTA Pro 3" to "близько 120 000 грн (від 113 000 до 203 000)",
+    "Marstek Venus E 3.0" to "близько 50 000 грн (від 43 500 до 100 000)"
+)
+
 internal val STATIONS = listOf(
     Station("EcoFlow RIVER 3 Plus", 286, "600 Вт (пік 1200)", "4,7 кг", "до 10 мс", "3000 до 80 %",
         "роутер, телефони, ноутбук",
@@ -141,11 +157,13 @@ fun Stations() {
         Text("• UPS: станція сама перемикає прилади на батарею, коли зникає світло.")
         Text("• Не заряджайте станцію на морозі.")
     }
-    Text("11 популярних моделей (від меншої ємності до більшої):", style = MaterialTheme.typography.titleMedium)
+    Text("11 популярних моделей (від меншої ємності до більшої):", Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     STATIONS.forEachIndexed { i, s ->
         AccentCard {
             Text("${i + 1}. ${s.name}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Photo(s)
+            PRICES[s.name]?.let { Text("Середня ціна: $it", style = MaterialTheme.typography.titleSmall) }
             Text("Ємність: ${s.wattHours} Вт·год")
             Text("Потужність: ${s.watts}")
             Text("Вага: ${s.weight}")
@@ -159,6 +177,6 @@ fun Stations() {
         }
     }
     Text("Характеристики взяті з сайтів виробників, магазинів та оглядів (січень 2027). Фото показуються з українських сайтів. Версії для різних країн можуть відрізнятися, " +
-        "тому перевіряйте перед купівлею. Це не реклама. Час роботи розрахунковий.",
+        "тому перевіряйте перед купівлею. Це не реклама. Час роботи розрахунковий. Ціни орієнтовні, за пропозиціями магазинів на ek.ua (кінець грудня 2026 – початок січня 2027), вони змінюються.",
         style = MaterialTheme.typography.bodySmall)
 }
