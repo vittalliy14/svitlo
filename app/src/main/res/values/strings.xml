@@ -28,7 +28,7 @@
     <string name="developer">Розробник: %1$s</string>
     <string name="about">Графіки відключень за областями.\nІнформація про погоду відповідно до обраної області.\nКарти повітряних тривог України.\nОпис повітряних загроз та рекомендації щодо дій під час повітряної загрози.</string>
     <string name="menu">Меню</string>
-    <string name="safe">Я в безпеці</string>
+    <string name="safe">Я потребую допомоги</string>
     <string name="shelter">Укриття поруч</string>
     <string name="powerbank">Калькулятор павербанка</string>
     <string name="first_aid">Перша допомога</string>

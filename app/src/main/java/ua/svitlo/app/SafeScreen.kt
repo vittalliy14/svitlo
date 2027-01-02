@@ -98,7 +98,7 @@ fun SafeScreen() {
 
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab) {
-            listOf("Я в безпеці", "Я потребую допомоги").forEachIndexed { i, label ->
+            listOf("Я потребую допомоги", "Я в безпеці").forEachIndexed { i, label ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) })
             }
         }
@@ -107,7 +107,7 @@ fun SafeScreen() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             key(tab) {
-                val help = tab == 1
+                val help = tab == 0
                 val store = remember { Store(ctx) }
                 val key = if (help) "help_text" else "safe_text"
                 var text by remember {
