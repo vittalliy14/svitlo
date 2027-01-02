@@ -4,10 +4,7 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
 class Torch(val on: Boolean, val toggle: () -> Unit)
@@ -36,11 +33,4 @@ fun rememberTorch(): Torch? {
         onDispose { manager.unregisterTorchCallback(callback) }
     }
     return Torch(on) { runCatching { manager.setTorchMode(camera, !on) } }
-}
-
-@Composable
-fun TorchButton(torch: Torch) {
-    FilledTonalButton(onClick = torch.toggle, modifier = Modifier.fillMaxWidth()) {
-        Text(if (torch.on) "🔦 Вимкнути ліхтарик" else "🔦 Ліхтарик")
-    }
 }

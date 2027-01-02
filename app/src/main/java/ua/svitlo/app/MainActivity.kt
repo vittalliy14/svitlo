@@ -308,7 +308,6 @@ class MainActivity : ComponentActivity() {
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
-                torch?.let { TorchButton(it) }
 
                 Box {
                     Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
