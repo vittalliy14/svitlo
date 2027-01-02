@@ -135,8 +135,6 @@ class MainActivity : ComponentActivity() {
                 listOf(
                     Triple(0, R.string.home, R.drawable.ic_home),
                     Triple(16, R.string.news, R.drawable.ic_news),
-                    Triple(6, R.string.stats, R.drawable.ic_stats),
-                    Triple(11, R.string.powerbank_menu, R.drawable.ic_battery),
                     Triple(13, R.string.outage_safety, R.drawable.ic_shield),
                     Triple(2, R.string.weather, R.drawable.ic_weather),
                     Triple(3, R.string.alarm_map, R.drawable.ic_map),
@@ -147,6 +145,8 @@ class MainActivity : ComponentActivity() {
                     Triple(12, R.string.first_aid, R.drawable.ic_aid),
                     Triple(15, R.string.psych, R.drawable.ic_mind),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
+                    Triple(6, R.string.stats, R.drawable.ic_stats),
+                    Triple(11, R.string.powerbank_menu, R.drawable.ic_battery),
                     Triple(14, R.string.updates, R.drawable.ic_update),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
@@ -284,7 +284,7 @@ class MainActivity : ComponentActivity() {
                                     refresh()
                                 }
                             },
-                            label = { Text(stringResource(label)) },
+                            label = { Text(stringResource(label), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
                             modifier = Modifier.weight(1f)
                         )
                     }

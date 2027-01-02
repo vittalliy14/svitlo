@@ -22,53 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
-private fun length(minutes: Int): String =
-    if (minutes % 60 == 0) "${minutes / 60} год" else "${minutes / 60} год ${minutes % 60} хв"
-
-@Composable
-fun StatsScreen() {
-    val ctx = LocalContext.current
-    val store = remember { Store(ctx) }
-    val today = LocalDate.now(KYIV)
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Hero(6)
-        Text("Години без світла за графіком. Застосунок накопичує їх із моменту встановлення цієї версії, " +
-            "фактичних відключень він не бачить.", style = MaterialTheme.typography.bodySmall)
-        if (store.groups.isEmpty()) Text("Додайте чергу на Головній сторінці")
-        store.groups.forEach { group ->
-            val history = store.history(group)
-            fun within(days: Long) = history.filterKeys { it > today.minusDays(days) && it <= today }
-            AccentCard {
-                    Text(store.title(ctx, group), style = MaterialTheme.typography.titleMedium)
-                    listOf(7L to "За тиждень", 30L to "За місяць").forEach { (days, label) ->
-                        val part = within(days)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("$label (днів із даними: ${part.size})")
-                            Text(length(part.values.sum()), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    (6L downTo 0L).map { today.minusDays(it) }.forEach { date ->
-                        val minutes = history[date]
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(day(date), Modifier.width(48.dp), style = MaterialTheme.typography.labelMedium)
-                            Box(Modifier.weight(1f).height(8.dp)) {
-                                if (minutes != null && minutes > 0) Box(
-                                    Modifier.fillMaxWidth(minutes / 1440f).fillMaxHeight()
-                                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
-                                )
-                            }
-                            Text(if (minutes == null) "—" else length(minutes), Modifier.width(96.dp).padding(start = 8.dp),
-                                style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-            }
-        }
-    }
-}
-
 @Composable
 fun CallsScreen() {
     val ctx = LocalContext.current
