@@ -2,13 +2,10 @@ package ua.svitlo.app
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.Duration
@@ -20,14 +17,8 @@ internal val Station.ratedWatts: Int get() = watts.substringBefore(' ').toInt()
 /** "22,3 кг" is 22.3. */
 internal val Station.kilograms: Double get() = weight.substringBefore(' ').replace(',', '.').toDouble()
 
-/** A device for choosing a station. A kettle is not on all the time: [shortHours] is its whole use. */
+/** A ticked device when choosing a station. A kettle is not on all the time: [shortHours] is its whole use. */
 internal class Load(val name: String, val watts: Int, val shortHours: Double? = null)
-
-internal val LOADS = listOf(
-    Load("Wi‑Fi роутер і термінал", 11), Load("LED-лампа", 10), Load("Ноутбук", 45), Load("Телевізор", 60),
-    Load("Холодильник, у середньому", 50), Load("Газовий котел", 120), Load("Циркуляційний насос опалення", 60),
-    Load("Мікрохвильовка (15 хв)", 1200, 0.25), Load("Електрочайник (15 хв)", 2000, 0.25)
-)
 
 /** Stations strong and large enough for [loads] during [hours], the cheapest first. */
 internal fun suitable(stations: List<Station>, loads: List<Load>, hours: Int): List<Station> {
@@ -54,14 +45,13 @@ internal fun calculatorWatts(store: Store): Int {
 
 private fun oneDecimal(value: Double) = "%.1f".format(value)
 
-/** How long the person's station lasts: while an added queue is off, or [always] (the ЦЕК tab). */
+/** How long the person's station lasts; shown while one is chosen. */
 @Composable
-fun MyStationCard(store: Store, schedule: Schedule?, groups: List<String>, now: ZonedDateTime, always: Boolean) {
+fun MyStationCard(store: Store, schedule: Schedule?, groups: List<String>, now: ZonedDateTime) {
     val ctx = LocalContext.current
     val name = store.prefs.getString("my_station", null) ?: return
     val s = remember(name) { savedList(ctx).stations.firstOrNull { it.name == name } } ?: return
     val off = groups.filter { schedule != null && schedule.at(it, now.toLocalDateTime()) == Power.OFF }
-    if (off.isEmpty() && !always) return
     val watts = calculatorWatts(store)
     val hours = hoursOn(s, watts)
     // The longest wait among the queues that are off.
@@ -83,33 +73,19 @@ internal fun MyStationSummary(store: Store, s: Station) {
     AccentCard {
         Text("Моя станція: ${s.name}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text("Живить $watts Вт приблизно ${oneDecimal(hoursOn(s, watts))} год.")
-        Text("Прилади беруться з прапорців на вкладках «Павербанк» та «Акумулятор». Під час відключення ця підказка з'явиться на Головній.",
+        Text("Прилади беруться з прапорців на вкладках «Павербанк», «Акумулятор» і «Підбір». Ця картка також є на Головній.",
             style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-internal fun PickStation(stations: List<Station>, mine: String?, onMine: (String) -> Unit) {
+internal fun PickStation(
+    stations: List<Station>, loads: List<Load>, devices: @Composable () -> Unit, mine: String?, onMine: (String) -> Unit
+) {
     val store = Store(LocalContext.current)
-    var chosen by remember { mutableStateOf(store.prefs.getStringSet("pick_loads", setOf(LOADS[0].name)).orEmpty().toSet()) }
     var hours by remember { mutableIntStateOf(store.prefs.getInt("pick_hours", 8)) }
     Text("Що потрібно живити:", style = MaterialTheme.typography.titleMedium)
-    AccentCard(spacing = 0.dp) {
-        LOADS.forEach { load ->
-            val checked = load.name in chosen
-            Row(
-                Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) {
-                    chosen = if (it) chosen + load.name else chosen - load.name
-                    store.prefs.edit().putStringSet("pick_loads", chosen).apply()
-                }.padding(vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked, onCheckedChange = null)
-                Spacer(Modifier.width(10.dp))
-                Text("${load.name} (${load.watts} Вт)")
-            }
-        }
-    }
+    devices()
     Text("Скільки годин:", style = MaterialTheme.typography.titleMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(4, 8, 12, 24).forEach { h ->
@@ -117,7 +93,6 @@ internal fun PickStation(stations: List<Station>, mine: String?, onMine: (String
                 { Small("$h") }, Modifier.weight(1f))
         }
     }
-    val loads = LOADS.filter { it.name in chosen }
     if (loads.isEmpty()) {
         Text("Відмітьте хоча б один прилад.")
         return
@@ -134,7 +109,7 @@ internal fun PickStation(stations: List<Station>, mine: String?, onMine: (String
             MineButton(s, mine, onMine)
         }
     }
-    Text("Оцінка. Холодильник і насос під час пуску беруть значно більше, перевіряйте пікову потужність станції.",
+    Text("Оцінка. Чайник і мікрохвильовку враховано по 15 хвилин. Холодильник і насос під час пуску беруть значно більше, перевіряйте пікову потужність станції.",
         style = MaterialTheme.typography.bodySmall)
 }
 

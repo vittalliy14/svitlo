@@ -143,7 +143,7 @@ private fun Photo(s: Station) {
 }
 
 @Composable
-fun Stations() {
+internal fun Stations(loads: List<Load>, devices: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val list by produceState(remember { savedList(ctx) }) {
         withContext(Dispatchers.IO) { refreshedList(ctx.applicationContext) }?.let { value = it }
@@ -163,7 +163,7 @@ fun Stations() {
         }
     }
     if (view == 1) {
-        PickStation(list.stations, mine, ::choose)
+        PickStation(list.stations, loads, devices, mine, ::choose)
         return
     }
     if (view == 2) {

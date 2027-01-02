@@ -109,6 +109,11 @@ fun PowerbankScreen() {
         volts = v
         store.prefs.edit().putBoolean("pb_battery", isBattery).putInt("pb_volts", v).apply()
     }
+    var stations by remember { mutableStateOf(store.prefs.getBoolean("pb_stations", false)) }
+    fun show(list: Boolean) {
+        stations = list
+        store.prefs.edit().putBoolean("pb_stations", list).apply()
+    }
     // A battery is stated in ampere hours, a power bank in milliampere hours.
     var ampHours by remember { mutableStateOf(store.prefs.getString("pb_amp_hours", "100").orEmpty()) }
     // Watts the person has set for the listed devices, saved as "name<tab>watts" lines.
@@ -130,7 +135,7 @@ fun PowerbankScreen() {
         else (capacity.toIntOrNull() ?: 0) / 1000.0 * 3.7 * 0.65
     val usual = listOf("Wi‑Fi роутер" to 6, "Оптоволоконний термінал" to 5, "USB-лампа" to 3, "Ноутбук" to 45)
     // The household ones count only on the battery tab, where they are shown.
-    val listed = if (battery) usual + HOME_DEVICES else usual
+    val listed = if (battery || stations) usual + HOME_DEVICES else usual
     val power = listed.filter { it.first in ticked }.sumOf { watts(it.first, it.second) } +
         own.filter { it.first in used }.sumOf { it.second }
 
@@ -186,43 +191,9 @@ fun PowerbankScreen() {
         )
     }
 
-    var stations by remember { mutableStateOf(store.prefs.getBoolean("pb_stations", false)) }
-    fun show(list: Boolean) {
-        stations = list
-        store.prefs.edit().putBoolean("pb_stations", list).apply()
-    }
-
-    Page(11) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!stations && !battery, { show(false); choose(false, volts) }, { Small("Павербанк") }, Modifier.weight(1f))
-            FilterChip(!stations && battery, { show(false); choose(true, volts) }, { Small("Акумулятор") }, Modifier.weight(1f))
-            FilterChip(stations, { show(true) }, { Centred("Зарядні станції") }, Modifier.weight(1f))
-        }
-        if (stations) {
-            Stations()
-            return@Page
-        }
-        if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(12, 24, 48).forEach { v ->
-                FilterChip(volts == v, { choose(battery, v) }, { Centred("$v В") }, Modifier.weight(1f))
-            }
-        }
-        OutlinedTextField(if (battery) ampHours else capacity, { typed ->
-            if (battery) ampHours = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
-            else capacity = typed.filter(Char::isDigit).take(6)
-            store.prefs.edit().putString("pb_capacity", capacity).putString("pb_amp_hours", ampHours).apply()
-        }, Modifier.fillMaxWidth(),
-            label = { Text("Ємність павербанка або акумулятора, " + if (battery) "А·год" else "мА·год") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = if (battery) KeyboardType.Decimal else KeyboardType.Number))
-        if (battery) Text("Береться половина ємності (як для свинцевого), LiFePO4 прослужить довше. " +
-            "Для приладів на 220 В потрібен інвертор достатньої потужності. Автомобільний акумулятор у кімнаті не використовуйте.",
-            style = MaterialTheme.typography.bodySmall)
-        AccentCard(spacing = 0.dp) {
-            Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
-                style = MaterialTheme.typography.titleMedium)
-            Text("Для телефону з батареєю близько " + if (battery) "4,5 А·год" else "4500 мА·год", style = MaterialTheme.typography.bodySmall)
-        }
-        Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
+    /** The same devices, ticks and watts on the battery tab and in the station choice. */
+    @Composable
+    fun DeviceList() {
         OutlinedButton(onClick = { tick(emptySet()); use(emptySet()) }, enabled = ticked.isNotEmpty() || used.isNotEmpty(),
             modifier = Modifier.fillMaxWidth()) { Text("Зняти всі прапорці") }
         AccentCard(spacing = 0.dp) {
@@ -256,6 +227,44 @@ fun PowerbankScreen() {
                 enabled = name.isNotEmpty() && (newWatts.toIntOrNull() ?: 0) > 0 && own.none { it.first == name }
             ) { Text("Додати пристрій") }
         }
+    }
+
+    Page(11) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!stations && !battery, { show(false); choose(false, volts) }, { Small("Павербанк") }, Modifier.weight(1f))
+            FilterChip(!stations && battery, { show(false); choose(true, volts) }, { Small("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(stations, { show(true) }, { Centred("Зарядні станції") }, Modifier.weight(1f))
+        }
+        if (stations) {
+            // A kettle or a microwave is on for a quarter of an hour, not all the time.
+            fun load(name: String, watts: Int) =
+                Load(name, watts, if (name == "Електрочайник" || name == "Мікрохвильовка") 0.25 else null)
+            Stations(listed.filter { it.first in ticked }.map { load(it.first, watts(it.first, it.second)) } +
+                own.filter { it.first in used }.map { load(it.first, it.second) }) { DeviceList() }
+            return@Page
+        }
+        if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(12, 24, 48).forEach { v ->
+                FilterChip(volts == v, { choose(battery, v) }, { Centred("$v В") }, Modifier.weight(1f))
+            }
+        }
+        OutlinedTextField(if (battery) ampHours else capacity, { typed ->
+            if (battery) ampHours = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
+            else capacity = typed.filter(Char::isDigit).take(6)
+            store.prefs.edit().putString("pb_capacity", capacity).putString("pb_amp_hours", ampHours).apply()
+        }, Modifier.fillMaxWidth(),
+            label = { Text("Ємність павербанка або акумулятора, " + if (battery) "А·год" else "мА·год") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = if (battery) KeyboardType.Decimal else KeyboardType.Number))
+        if (battery) Text("Береться половина ємності (як для свинцевого), LiFePO4 прослужить довше. " +
+            "Для приладів на 220 В потрібен інвертор достатньої потужності. Автомобільний акумулятор у кімнаті не використовуйте.",
+            style = MaterialTheme.typography.bodySmall)
+        AccentCard(spacing = 0.dp) {
+            Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
+                style = MaterialTheme.typography.titleMedium)
+            Text("Для телефону з батареєю близько " + if (battery) "4,5 А·год" else "4500 мА·год", style = MaterialTheme.typography.bodySmall)
+        }
+        Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
+        DeviceList()
         if (power > 0) AccentCard {
             Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
                 style = MaterialTheme.typography.titleMedium)
