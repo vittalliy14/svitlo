@@ -374,7 +374,7 @@ class MainActivity : ComponentActivity() {
                     var title by remember { mutableStateOf(own.title(this@MainActivity, group)) }
                     var editing by remember { mutableStateOf(false) }
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { editing = true }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { editing = true }, modifier = Modifier.size(24.dp)) {
                         Icon(painterResource(R.drawable.ic_edit), "Назвати", tint = MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.width(8.dp))
@@ -398,7 +398,7 @@ class MainActivity : ComponentActivity() {
                             dismissButton = { TextButton(onClick = { editing = false }) { Text("Скасувати") } }
                         )
                     }
-                    IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onRemove, modifier = Modifier.size(24.dp)) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -412,7 +412,8 @@ class MainActivity : ComponentActivity() {
                         Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.Unspecified)
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(st.title, color = Color(color(st.power)), style = MaterialTheme.typography.headlineSmall)
+                    Text(st.title, color = Color(color(st.power)),
+                        style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 26.sp))
                 }
                 if (st.next.isNotEmpty()) Text(st.next, style = MaterialTheme.typography.bodyMedium)
                 if (s != null) {
