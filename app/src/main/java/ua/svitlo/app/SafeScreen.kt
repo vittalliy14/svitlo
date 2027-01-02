@@ -9,6 +9,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -42,6 +43,12 @@ private val PERMISSIONS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Mani
 
 private fun allowed(ctx: Context) =
     PERMISSIONS.any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+private fun locationOn(ctx: Context): Boolean {
+    val manager = ctx.getSystemService(LocationManager::class.java)
+    return if (Build.VERSION.SDK_INT >= 28) manager.isLocationEnabled
+    else manager.isProviderEnabled(LocationManager.GPS_PROVIDER) || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+}
 
 private fun open(ctx: Context, intent: Intent) {
     runCatching { ctx.startActivity(intent) }
@@ -95,6 +102,21 @@ fun SafeScreen() {
     }
     LaunchedEffect(Unit) { if (!granted) ask.launch(PERMISSIONS) }
     val place = currentPlace(granted, attempt)
+    // An app may not switch GPS on by itself, so the person is asked as soon as the page opens.
+    var askOn by remember { mutableStateOf(false) }
+    LaunchedEffect(granted) { if (granted && !locationOn(ctx)) askOn = true }
+    if (askOn) AlertDialog(
+        onDismissRequest = { askOn = false },
+        title = { Text("Увімкнути геолокацію?") },
+        text = { Text("Без неї повідомлення піде без ваших координат.") },
+        confirmButton = {
+            TextButton(onClick = {
+                askOn = false
+                open(ctx, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            }) { Text("Увімкнути") }
+        },
+        dismissButton = { TextButton(onClick = { askOn = false }) { Text("Не зараз") } }
+    )
 
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab) {
