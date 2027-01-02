@@ -1,4 +1,7 @@
 # The Updates page of the app shows this file. Put every new version on top.
+Версія 2.16
+• Блок новини на Головній виділено синім.
+
 Версія 2.15
 • Оновлено перелік можливостей на сторінці «Інформація».
 

@@ -92,12 +92,14 @@ fun LatestNewsCard(region: String, onAll: () -> Unit) {
         }
     }
     latest?.let { n ->
-        AccentCard(modifier = Modifier.clickable {
+        // The blue of the news page, not the Home page's own colour.
+        val blue = pageColor(16)
+        AccentCard(accent = blue, modifier = Modifier.clickable {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.link))) }
         }) {
             Text(n.title, style = MaterialTheme.typography.titleSmall)
             Text("${n.source} · ${stamp(n.time)}", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAll) { Text("Усі новини") }
+            TextButton(onClick = onAll) { Text("Усі новини", color = blue) }
         }
     }
 }
