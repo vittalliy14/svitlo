@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -34,7 +35,7 @@ private fun Call(number: String, label: String) {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number.replace(" ", "")))) }
         },
         modifier = Modifier.fillMaxWidth()
-    ) { Text("$number · $label") }
+    ) { Text("$number · $label", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
 }
 
 @Composable
