@@ -368,7 +368,7 @@ class MainActivity : ComponentActivity() {
         var todayOpen by rememberSaveable { mutableStateOf(false) }
         val st = status(this, s, group, now)
         // The strip shows at a glance whether there is light now.
-        AccentCard(accent = Color(color(st.power)), spacing = 2.dp) {
+        AccentCard(accent = Color(color(st.power)), spacing = 2.dp, padding = 8.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val own = remember { Store(this@MainActivity) }
                     var title by remember { mutableStateOf(own.title(this@MainActivity, group)) }
@@ -445,12 +445,12 @@ class MainActivity : ComponentActivity() {
         val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
         val nowText = now?.let { getString(R.string.now, hhmm(it)) }
         val emergencyText = if (emergency) "⚠ " + getString(R.string.emergency_short) else null
-        Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(67.dp)) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = 13.sp.toPx() }
             val native = drawContext.canvas.nativeCanvas
             val step = size.width / slots.size
             val top = 22.dp.toPx()
-            val barHeight = 30.dp.toPx()
+            val barHeight = 25.dp.toPx()
             val bottom = top + barHeight
             fun left(x: Float, w: Float) = (x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
 

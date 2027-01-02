@@ -114,6 +114,7 @@ fun AccentCard(
     modifier: Modifier = Modifier,
     accent: Color = MaterialTheme.colorScheme.primary,
     spacing: Dp = 6.dp,
+    padding: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
@@ -122,7 +123,7 @@ fun AccentCard(
                 val w = 5.dp.toPx()
                 drawRoundRect(accent, Offset(7.dp.toPx(), 12.dp.toPx()),
                     Size(w, (size.height - 24.dp.toPx()).coerceAtLeast(0f)), CornerRadius(w / 2))
-            }.padding(start = 22.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            }.padding(start = 22.dp, end = 14.dp, top = padding, bottom = padding),
             verticalArrangement = Arrangement.spacedBy(spacing), content = content
         )
     }
