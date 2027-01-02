@@ -105,10 +105,6 @@ private fun Centred(text: String) = Text(text, Modifier.fillMaxWidth(), textAlig
 @Composable
 fun PowerbankScreen() {
     var capacity by remember { mutableStateOf("10000") }
-    var router by remember { mutableStateOf(true) }
-    var lamp by remember { mutableStateOf(false) }
-    var laptop by remember { mutableStateOf(false) }
-    var terminal by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val store = remember { Store(ctx) }
     // The person's own devices, saved as "name<tab>watts" lines.
@@ -117,7 +113,17 @@ fun PowerbankScreen() {
             line.split("\t").takeIf { it.size == 2 }?.let { (name, watts) -> watts.toIntOrNull()?.let { name to it } }
         })
     }
-    var used by remember { mutableStateOf(setOf<String>()) }
+    // The ticks stay after the app is closed; at first only the router is ticked.
+    var ticked by remember { mutableStateOf(store.prefs.getStringSet("pb_ticked", setOf("Wi‑Fi роутер")).orEmpty().toSet()) }
+    var used by remember { mutableStateOf(store.prefs.getStringSet("pb_used", emptySet()).orEmpty().toSet()) }
+    fun tick(names: Set<String>) {
+        ticked = names
+        store.prefs.edit().putStringSet("pb_ticked", names).apply()
+    }
+    fun use(names: Set<String>) {
+        used = names
+        store.prefs.edit().putStringSet("pb_used", names).apply()
+    }
     var newName by remember { mutableStateOf("") }
     var newWatts by remember { mutableStateOf("") }
     fun keep(list: List<Pair<String, Int>>) {
@@ -128,7 +134,6 @@ fun PowerbankScreen() {
     var volts by remember { mutableIntStateOf(12) }
     // A battery is stated in ampere hours, a power bank in milliampere hours.
     var ampHours by remember { mutableStateOf("100") }
-    var home by remember { mutableStateOf(setOf<String>()) }
     // Watts the person has set for the listed devices, saved as "name<tab>watts" lines.
     var changed by remember {
         mutableStateOf(store.prefs.getString("pb_watts", "").orEmpty().split("\n").mapNotNull { line ->
@@ -146,10 +151,11 @@ fun PowerbankScreen() {
     // A battery states it at its own voltage; half of it is counted.
     val energy = if (battery) (ampHours.replace(',', '.').toDoubleOrNull() ?: 0.0) * volts * 0.5
         else (capacity.toIntOrNull() ?: 0) / 1000.0 * 3.7 * 0.65
-    val power = (if (router) watts("Wi‑Fi роутер", 6) else 0) + (if (terminal) watts("Оптоволоконний термінал", 5) else 0) +
-        (if (lamp) watts("USB-лампа", 3) else 0) + (if (laptop) watts("Ноутбук", 45) else 0) +
-        own.filter { it.first in used }.sumOf { it.second } +
-        if (battery) HOME_DEVICES.filter { it.first in home }.sumOf { watts(it.first, it.second) } else 0
+    val usual = listOf("Wi‑Fi роутер" to 6, "Оптоволоконний термінал" to 5, "USB-лампа" to 3, "Ноутбук" to 45)
+    // The household ones count only on the battery tab, where they are shown.
+    val listed = if (battery) usual + HOME_DEVICES else usual
+    val power = listed.filter { it.first in ticked }.sumOf { watts(it.first, it.second) } +
+        own.filter { it.first in used }.sumOf { it.second }
 
     /** A tap on the name ticks the device, the pencil changes its watts. */
     @Composable
@@ -228,18 +234,16 @@ fun PowerbankScreen() {
             Text("Для телефону з батареєю близько " + if (battery) "4,5 А·год" else "4500 мА·год", style = MaterialTheme.typography.bodySmall)
         }
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = { tick(emptySet()); use(emptySet()) }, enabled = ticked.isNotEmpty() || used.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()) { Text("Зняти всі прапорці") }
         AccentCard(spacing = 0.dp) {
-            Listed("Wi‑Fi роутер", 6, router) { router = it }
-            Listed("Оптоволоконний термінал", 5, terminal) { terminal = it }
-            Listed("USB-лампа", 3, lamp) { lamp = it }
-            Listed("Ноутбук", 45, laptop) { laptop = it }
-            if (battery) HOME_DEVICES.forEach { (name, usual) ->
-                Listed(name, usual, name in home) { home = if (it) home + name else home - name }
+            listed.forEach { (name, normal) ->
+                Listed(name, normal, name in ticked) { tick(if (it) ticked + name else ticked - name) }
             }
             own.forEach { (name, watts) ->
-                Device("$name ($watts Вт)", name in used, { used = if (it) used + name else used - name },
+                Device("$name ($watts Вт)", name in used, { use(if (it) used + name else used - name) },
                     onEdit = { editing = Triple(name, watts, true) },
-                    onRemove = { keep(own.filter { it.first != name }); used = used - name })
+                    onRemove = { keep(own.filter { it.first != name }); use(used - name) })
             }
             Text("Усього: $power Вт", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary)
@@ -256,7 +260,7 @@ fun PowerbankScreen() {
             val name = newName.trim()
             Button(onClick = {
                 keep(own + (name to newWatts.toInt()))
-                used = used + name
+                use(used + name)
                 newName = ""
                 newWatts = ""
             }, modifier = Modifier.fillMaxWidth(),
