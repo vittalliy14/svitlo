@@ -597,8 +597,6 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hero(1)
             AccentCard {
-                Text("Дата створення: 01.01.2027")
-                Text("Дата розробки: 01.01.2027")
                 Text("Дата розробки: 01.01.2027")
                 Text(stringResource(R.string.version, versionName))
                 Text(stringResource(R.string.developer, "Віталій ОНИЩЕНКО"))
