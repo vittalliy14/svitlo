@@ -145,7 +145,8 @@ private fun SiteMap(site: Site, onThreats: () -> Unit) {
                                 val url = request.url
                                 val web = url.scheme == "https" || url.scheme == "http"
                                 if (web && url.host?.endsWith("diia.app") != true) return false
-                                openOutside(context, url)
+                                // A page must not start another app by itself, only after a tap.
+                                if (request.hasGesture()) openOutside(context, url)
                                 return true
                             }
 

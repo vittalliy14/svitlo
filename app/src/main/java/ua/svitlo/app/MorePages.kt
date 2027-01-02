@@ -59,48 +59,6 @@ private val HOME_DEVICES = listOf(
     "Електрочайник" to 2000
 )
 
-private const val REGION_MAP = "https://www.google.com/maps/d/embed?mid=1VT7MBpAXCVfa3_ToOzlovSpW5RRO3lWZ"
-private const val CITY_MAP = "https://mapa.dniprorada.gov.ua/"
-
-@Composable
-fun ShelterScreen() {
-    val ctx = LocalContext.current
-    val region = remember { Store(ctx).region }
-    var failed by remember { mutableStateOf(false) }
-    var attempt by remember { mutableIntStateOf(0) }
-    var city by remember { mutableStateOf(false) }
-    // No scrolling of the page itself: a finger on the map must move the map.
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Hero(10, short = true)
-        Button(onClick = {
-            failed = !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode("укриття")))) &&
-                !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/" + Uri.encode("укриття поруч"))))
-        }, modifier = Modifier.fillMaxWidth()) { Text("Показати укриття на карті") }
-        if (failed) Text("Не вдалося відкрити карту", color = MaterialTheme.colorScheme.error)
-        val map = Modifier.fillMaxWidth().weight(1f)
-        // Dnipropetrovsk region has maps of the authorities; the others only the volunteers' marks.
-        val official = region == "dnipro"
-        if (official) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!city, { city = false }, { Text("Область") }, Modifier.weight(1f))
-                FilterChip(city, { city = true }, { Text("місто Дніпро") }, Modifier.weight(1f))
-            }
-            key(city) { ShelterSite(if (city) CITY_MAP else REGION_MAP, attempt, map) }
-        } else ShelterMap(region, attempt, map)
-        OutlinedButton(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) { Text("Оновити карту") }
-        Text(
-            when {
-                !official -> "Позначки з OpenStreetMap, їх додають волонтери: там не всі укриття, а позначене може бути зачинене."
-                city -> "Відкрита мапа Дніпровської міської ради. Увімкніть на ній шар захисних споруд."
-                else -> "Карта укриттів Дніпропетровської області, опублікована у 2023 році: дані могли застаріти."
-            } + " Офіційна карта також є в застосунку «Дія» (розділ «Незламність»).",
-            style = MaterialTheme.typography.bodySmall
-        )
-        Text("Під час тривоги не шукайте довго: ідіть до відомого вам укриття або сховайтеся за двома стінами " +
-            "подалі від вікон.", style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 /** A chip's name in the middle of the chip. */
 @Composable
 private fun Centred(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)

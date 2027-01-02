@@ -3,21 +3,41 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# Nothing may change the repository unless a job asks for it.
 permissions:
-  contents: write
+  contents: read
 jobs:
+  # Runs the project and its libraries: no signing key and no right to write here.
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
         with:
           gradle-version: '8.9'
-      - run: gradle testDebugUnitTest assembleDebug
+      - run: gradle testDebugUnitTest assembleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+  # Signs and publishes; runs nothing from the project.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unsigned
       - name: Sign with permanent key
         env:
           KEY_B64: ${{ secrets.KEY_B64 }}
@@ -25,10 +45,9 @@ jobs:
           test -n "$KEY_B64" || { echo "Secret KEY_B64 is missing"; exit 1; }
           echo "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.p12"
           SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          "$SIGNER" sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias svitlo --ks-pass pass:svitlo-key --key-pass pass:svitlo-key "$APK"
-          "$SIGNER" verify "$APK"
-      - run: cp app/build/outputs/apk/debug/app-debug.apk xsvitlo.apk
-      - run: gh release create "v${{ github.run_number }}" xsvitlo.apk --title "XSvitlo ${{ github.run_number }}"
+          "$SIGNER" sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias svitlo --ks-pass pass:svitlo-key --key-pass pass:svitlo-key --out xsvitlo.apk app-release-unsigned.apk
+          rm "$RUNNER_TEMP/key.p12"
+          "$SIGNER" verify --print-certs xsvitlo.apk
+      - run: gh release create "v${{ github.run_number }}" xsvitlo.apk --title "XSvitlo ${{ github.run_number }}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
