@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,6 +46,14 @@ private fun Steps(title: String, steps: List<String>) {
         }
     }
 }
+
+/** Household appliances offered for a 12–48 V battery: name and typical watts. */
+private val HOME_DEVICES = listOf(
+    "LED-лампа" to 10, "Монітор" to 30, "Вентилятор" to 40, "Холодильник, у середньому" to 50,
+    "Циркуляційний насос опалення" to 60, "Телевізор" to 60, "Газовий котел" to 120,
+    "Настільний комп'ютер" to 200, "Пральна машина, у середньому" to 500, "Мікрохвильовка" to 1200,
+    "Електрочайник" to 2000
+)
 
 private const val REGION_MAP = "https://www.google.com/maps/d/embed?mid=1VT7MBpAXCVfa3_ToOzlovSpW5RRO3lWZ"
 private const val CITY_MAP = "https://mapa.dniprorada.gov.ua/"
@@ -88,6 +97,10 @@ fun ShelterScreen() {
     }
 }
 
+/** A chip's name in the middle of the chip. */
+@Composable
+private fun Centred(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+
 @Composable
 fun PowerbankScreen() {
     var capacity by remember { mutableStateOf("10000") }
@@ -112,11 +125,16 @@ fun PowerbankScreen() {
     }
     var battery by remember { mutableStateOf(false) }
     var volts by remember { mutableIntStateOf(12) }
+    // A battery is stated in ampere hours, a power bank in milliampere hours.
+    var ampHours by remember { mutableStateOf("100") }
+    var home by remember { mutableStateOf(setOf<String>()) }
     // A power bank states its capacity at 3.7 V and about two thirds reaches the devices.
     // A battery states it at its own voltage; half of it is counted.
-    val energy = (capacity.toIntOrNull() ?: 0) / 1000.0 * if (battery) volts * 0.5 else 3.7 * 0.65
+    val energy = if (battery) (ampHours.replace(',', '.').toDoubleOrNull() ?: 0.0) * volts * 0.5
+        else (capacity.toIntOrNull() ?: 0) / 1000.0 * 3.7 * 0.65
     val power = (if (router) 6 else 0) + (if (terminal) 5 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0) +
-        own.filter { it.first in used }.sumOf { it.second }
+        own.filter { it.first in used }.sumOf { it.second } +
+        if (battery) HOME_DEVICES.filter { it.first in home }.sumOf { it.second } else 0
 
     @Composable
     fun Device(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -132,24 +150,27 @@ fun PowerbankScreen() {
 
     Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!battery, { battery = false }, { Text("Павербанк") }, Modifier.weight(1f))
-            FilterChip(battery, { battery = true }, { Text("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(!battery, { battery = false }, { Centred("Павербанк") }, Modifier.weight(1f))
+            FilterChip(battery, { battery = true }, { Centred("Акумулятор") }, Modifier.weight(1f))
         }
         if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(12, 24, 48).forEach { v ->
-                FilterChip(volts == v, { volts = v }, { Text("$v В") }, Modifier.weight(1f))
+                FilterChip(volts == v, { volts = v }, { Centred("$v В") }, Modifier.weight(1f))
             }
         }
-        OutlinedTextField(capacity, { capacity = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(),
-            label = { Text("Ємність павербанка або акумулятора, мА·год") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        if (battery) Text("1 А·год = 1000 мА·год, тож для 100 А·год введіть 100000. Береться половина ємності " +
-            "(як для свинцевого), LiFePO4 прослужить довше. Автомобільний акумулятор у кімнаті не використовуйте.",
+        OutlinedTextField(if (battery) ampHours else capacity, { typed ->
+            if (battery) ampHours = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
+            else capacity = typed.filter(Char::isDigit).take(6)
+        }, Modifier.fillMaxWidth(),
+            label = { Text("Ємність павербанка або акумулятора, " + if (battery) "А·год" else "мА·год") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = if (battery) KeyboardType.Decimal else KeyboardType.Number))
+        if (battery) Text("Береться половина ємності (як для свинцевого), LiFePO4 прослужить довше. " +
+            "Для приладів на 220 В потрібен інвертор достатньої потужності. Автомобільний акумулятор у кімнаті не використовуйте.",
             style = MaterialTheme.typography.bodySmall)
         AccentCard(spacing = 0.dp) {
             Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
                 style = MaterialTheme.typography.titleMedium)
-            Text("Для телефону з батареєю близько 4500 мА·год", style = MaterialTheme.typography.bodySmall)
+            Text("Для телефону з батареєю близько " + if (battery) "4,5 А·год" else "4500 мА·год", style = MaterialTheme.typography.bodySmall)
         }
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
         AccentCard(spacing = 0.dp) {
@@ -157,6 +178,9 @@ fun PowerbankScreen() {
             Device("Оптоволоконний термінал (близько 5 Вт)", terminal) { terminal = it }
             Device("USB-лампа (близько 3 Вт)", lamp) { lamp = it }
             Device("Ноутбук (близько 45 Вт)", laptop) { laptop = it }
+            if (battery) HOME_DEVICES.forEach { (name, watts) ->
+                Device("$name (близько $watts Вт)", name in home) { home = if (it) home + name else home - name }
+            }
             own.forEach { (name, watts) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
