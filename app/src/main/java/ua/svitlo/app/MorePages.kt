@@ -176,10 +176,21 @@ fun PowerbankScreen() {
         )
     }
 
+    var stations by remember { mutableStateOf(store.prefs.getBoolean("pb_stations", false)) }
+    fun show(list: Boolean) {
+        stations = list
+        store.prefs.edit().putBoolean("pb_stations", list).apply()
+    }
+
     Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!battery, { choose(false, volts) }, { Centred("Павербанк") }, Modifier.weight(1f))
-            FilterChip(battery, { choose(true, volts) }, { Centred("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(!stations && !battery, { show(false); choose(false, volts) }, { Centred("Павербанк") }, Modifier.weight(1f))
+            FilterChip(!stations && battery, { show(false); choose(true, volts) }, { Centred("Акумулятор") }, Modifier.weight(1f))
+            FilterChip(stations, { show(true) }, { Centred("Зарядні станції") }, Modifier.weight(1f))
+        }
+        if (stations) {
+            Stations()
+            return@Page
         }
         if (battery) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(12, 24, 48).forEach { v ->
