@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZonedDateTime
 
 private fun open(ctx: Context, intent: Intent): Boolean = runCatching { ctx.startActivity(intent) }.isSuccess
 
@@ -42,27 +41,6 @@ private fun Steps(title: String, steps: List<String>) {
                     Text(step, Modifier.weight(1f))
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun SafeScreen() {
-    val ctx = LocalContext.current
-    val store = remember { Store(ctx) }
-    var text by remember { mutableStateOf(store.prefs.getString("safe_text", null) ?: "Я в безпеці. Зі мною все гаразд.") }
-    Page {
-        Text("Натисніть кнопку, оберіть, кому надіслати, і відправте.")
-        OutlinedTextField(text, {
-            text = it
-            store.prefs.edit().putString("safe_text", it).apply()
-        }, Modifier.fillMaxWidth(), label = { Text("Текст повідомлення") })
-        Button(onClick = {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, "$text (${hhmm(ZonedDateTime.now(KYIV))})")
-            open(ctx, Intent.createChooser(send, "Кому надіслати"))
-        }, modifier = Modifier.fillMaxWidth().height(64.dp), enabled = text.isNotBlank()) {
-            Text("✅ Я в безпеці", style = MaterialTheme.typography.titleLarge)
         }
     }
 }
