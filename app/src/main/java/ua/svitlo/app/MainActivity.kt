@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
                     Triple(12, R.string.first_aid, R.drawable.ic_aid),
                     Triple(13, R.string.outage_safety, R.drawable.ic_shield),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
-                    Triple(11, R.string.powerbank, R.drawable.ic_battery),
+                    Triple(11, R.string.powerbank_menu, R.drawable.ic_battery),
                     Triple(6, R.string.stats, R.drawable.ic_stats),
                     Triple(14, R.string.updates, R.drawable.ic_update),
                     Triple(1, R.string.info, R.drawable.ic_info)
@@ -147,8 +147,8 @@ class MainActivity : ComponentActivity() {
                         icon = { Icon(painterResource(icon), null, tint = pageColor(i)) },
                         selected = tab == i,
                         onClick = { go(i); scope.launch { drawer.close() } },
-                        // Lines stand closer than usual; the calculator's name takes two of them.
-                        modifier = Modifier.padding(horizontal = 12.dp).height(if (i == 11) 58.dp else 44.dp)
+                        // Lines stand closer than usual.
+                        modifier = Modifier.padding(horizontal = 12.dp).height(44.dp)
                     )
                 }
               }
