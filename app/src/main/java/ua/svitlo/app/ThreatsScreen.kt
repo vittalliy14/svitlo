@@ -146,14 +146,13 @@ private fun ThreatList(onOpen: (Int) -> Unit) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 5.dp, height = 36.dp).background(t.color, RoundedCornerShape(3.dp)))
                     Spacer(Modifier.width(12.dp))
-                    // The small picture stands right after the name.
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(t.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.width(8.dp))
-                        Box(Modifier.size(34.dp).background(t.color, CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(t.icon), null, Modifier.size(24.dp), tint = Color.White)
-                        }
+                    // The small pictures stand in one line down the right side.
+                    Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(34.dp).background(t.color, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(t.icon), null, Modifier.size(24.dp), tint = Color.White)
                     }
+                    Spacer(Modifier.width(10.dp))
                     Text("›", style = MaterialTheme.typography.headlineSmall, color = t.color)
                 }
             }
