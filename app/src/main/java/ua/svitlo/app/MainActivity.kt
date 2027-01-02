@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -334,9 +335,9 @@ class MainActivity : ComponentActivity() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
-                if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
-                s?.notice?.let {
-                    Text(it, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error,
+                // Looks the same as on the widget: a sign, bright red, bold, in the middle.
+                listOfNotNull(stringResource(R.string.emergency).takeIf { s?.emergency == true }, s?.notice).forEach {
+                    Text("⚠ $it", Modifier.fillMaxWidth(), color = Color(0xFFE53935), fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
                 }
                 if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
