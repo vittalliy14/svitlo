@@ -303,7 +303,10 @@ class MainActivity : ComponentActivity() {
             ) {
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
                 if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
-                s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                s?.notice?.let {
+                    Text(it, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                }
                 if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
 
                 groups.forEach { group ->
