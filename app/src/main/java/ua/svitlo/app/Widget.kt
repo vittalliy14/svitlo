@@ -78,12 +78,13 @@ private fun Content(ctx: Context) {
         // Emergency outages and the source's warnings about them, in red above the queues.
         val warning = TextStyle(color = ColorProvider(Color(0xFFE53935)), fontSize = 12.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        schedules.flatMap { (source, schedule) ->
+        val emergencyText = ctx.getString(R.string.emergency)
+        schedules.keys.flatMap { source ->
             val supplier = if (!suppliers) "" else if (source == "cek") "ЦЕК: " else "ДТЕК: "
-            listOfNotNull(
-                ctx.getString(R.string.emergency).takeIf { schedule?.emergency == true },
-                schedule?.notice
-            ).map { supplier + it }
+            store.warnings(source, emergencyText).map { supplier + it }
+        }.ifEmpty {
+            // Only ЦЕК queues on the widget and ЦЕК is silent: ДТЕК's word for the region.
+            if ("cek" in schedules.keys && "dnipro" !in schedules.keys) store.borrowedWarnings(emergencyText) else emptyList()
         }.take(3).forEach {
             Text("⚠ $it", style = warning, maxLines = 3, modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp, start = 4.dp, end = 4.dp))
         }

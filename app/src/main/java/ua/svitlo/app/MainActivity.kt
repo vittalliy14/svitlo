@@ -336,7 +336,12 @@ class MainActivity : ComponentActivity() {
             ) {
             if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
                 // Looks the same as on the widget: a sign, bright red, bold, in the middle.
-                listOfNotNull(stringResource(R.string.emergency).takeIf { s?.emergency == true }, s?.notice).forEach {
+                val emergencyText = stringResource(R.string.emergency)
+                val warnings = remember(version, s, region, cek) {
+                    store.warnings(store.source, emergencyText)
+                        .ifEmpty { if (store.source == "cek") store.borrowedWarnings(emergencyText) else emptyList() }
+                }
+                warnings.forEach {
                     Text("⚠ $it", Modifier.fillMaxWidth(), color = Color(0xFFE53935), fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
                 }

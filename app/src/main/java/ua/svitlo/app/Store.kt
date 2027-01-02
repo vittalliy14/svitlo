@@ -112,13 +112,24 @@ class Store(context: Context) {
 
     fun load(source: String = this.source): Schedule? = runCatching { Schedule.parse(File(dir, "$source.json").readText()) }.getOrNull()
 
+    /** The source's own words about emergency outages and the schedule. */
+    fun warnings(source: String, emergency: String): List<String> =
+        load(source).let { s -> listOfNotNull(emergency.takeIf { s?.emergency == true }, s?.notice) }
+
+    /** What ДТЕК says for the region, for ЦЕК to show when it says nothing itself; old data is not repeated. */
+    fun borrowedWarnings(emergency: String): List<String> =
+        if (System.currentTimeMillis() - checkedAt(DEFAULT_REGION) > 3 * 3600_000L) emptyList()
+        else warnings(DEFAULT_REGION, emergency).map { "За даними ДТЕК: $it" }
+
     /** Blocking. The shown schedule and the other supplier's, if the widget has its queues. */
     fun refresh(): Boolean {
         // The choice may change while downloading.
         val main = source
         val others = (widgetQueues().map { it.source } + sources.filter { groupsOf(it).isNotEmpty() }).distinct() - main
         val ok = download(main)
-        others.forEach { download(it) }
+        // ЦЕК says little about emergency outages, so ДТЕК's data is fetched beside it.
+        val also = if ("cek" == main || "cek" in others) others + DEFAULT_REGION - main else others
+        also.distinct().forEach { download(it) }
         return ok
     }
 
