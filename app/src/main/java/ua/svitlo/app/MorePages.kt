@@ -108,8 +108,10 @@ fun PowerbankScreen() {
         own = list
         store.prefs.edit().putString("pb_own", list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
     }
-    // A power bank states its capacity at 3.7 V; about two thirds of it reaches the devices.
-    val energy = (capacity.toIntOrNull() ?: 0) * 3.7 / 1000 * 0.65
+    var battery by remember { mutableStateOf(false) }
+    // A power bank states its capacity at 3.7 V and about two thirds reaches the devices.
+    // The same figure on a 12 V battery is over three times the energy; half of it is counted.
+    val energy = (capacity.toIntOrNull() ?: 0) / 1000.0 * if (battery) 12 * 0.5 else 3.7 * 0.65
     val power = (if (router) 6 else 0) + (if (terminal) 5 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0) +
         own.filter { it.first in used }.sumOf { it.second }
 
@@ -126,9 +128,16 @@ fun PowerbankScreen() {
     }
 
     Page {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!battery, { battery = false }, { Text("Павербанк") }, Modifier.weight(1f))
+            FilterChip(battery, { battery = true }, { Text("Акумулятор 12 В") }, Modifier.weight(1f))
+        }
         OutlinedTextField(capacity, { capacity = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(),
-            label = { Text("Ємність павербанка, мА·год") }, singleLine = true,
+            label = { Text("Ємність павербанка або акумулятора, мА·год") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (battery) Text("1 А·год = 1000 мА·год, тож для 100 А·год введіть 100000. Береться половина ємності " +
+            "(як для свинцевого), LiFePO4 прослужить довше. Автомобільний акумулятор у кімнаті не використовуйте.",
+            style = MaterialTheme.typography.bodySmall)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
@@ -170,7 +179,7 @@ fun PowerbankScreen() {
         ) { Text("Додати пристрій") }
         if (power > 0) Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
             style = MaterialTheme.typography.titleMedium)
-        Text("Потужність свого пристрою дивіться на наклейці чи блоці живлення. Це оцінка: справжній час залежить від пристроїв і стану павербанка. Для роутера й терміналу потрібен кабель " +
+        Text("Потужність свого пристрою дивіться на наклейці чи блоці живлення. Це оцінка: справжній час залежить від пристроїв і стану павербанка або акумулятора. Для роутера й терміналу потрібен кабель " +
             "із правильною напругою (інакше їх можна зіпсувати), для ноутбука павербанк із Power Delivery.",
             style = MaterialTheme.typography.bodySmall)
     }

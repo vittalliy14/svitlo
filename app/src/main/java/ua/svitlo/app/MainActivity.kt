@@ -148,7 +148,9 @@ class MainActivity : ComponentActivity() {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
                     Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 10 -> R.string.shelter; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; else -> R.string.info }),
-                        style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                        // A long name goes on two lines in smaller letters.
+                        style = if (tab == 11) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     // Quick links: from Home to the alert map, from the other pages back Home.
                     TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
