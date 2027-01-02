@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -38,11 +39,29 @@ private fun Call(number: String, label: String) {
 
 @Composable
 fun PsychScreen() {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Hero(15)
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val player = rememberPlayer()
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab) {
+            listOf("Поради", "Музична релаксація").forEachIndexed { i, label ->
+                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) })
+            }
+        }
+        // Each tab keeps its own place in the scrolling.
+        key(tab) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Hero(15)
+                if (tab == 0) Tips() else RelaxSounds(player)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tips() {
         AccentCard(spacing = 8.dp) {
             Text("Якщо дуже важко прямо зараз", style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary)
@@ -88,5 +107,4 @@ fun PsychScreen() {
         }
         Text("Це загальні поради, а не діагноз і не заміна лікаря. Номери й години роботи могли змінитися.",
             style = MaterialTheme.typography.bodySmall)
-    }
 }
