@@ -1,10 +1,14 @@
 package ua.svitlo.app
 
+import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -145,6 +149,19 @@ private fun appDetails(ctx: Context) =
 @Composable
 fun BackgroundSetup() {
     val ctx = LocalContext.current
+    val alarms = remember { ctx.getSystemService(AlarmManager::class.java) }
+    var exact by remember { mutableStateOf(canBeExact(alarms)) }
+    // Coming back from the system page shows at once whether it was allowed.
+    val askExact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { exact = canBeExact(alarms) }
+    if (Build.VERSION.SDK_INT >= 31 && !exact) AccentCard(spacing = 8.dp) {
+        Text("Точні нагадування", style = MaterialTheme.typography.titleMedium)
+        Text("Без цього дозволу нагадування й голос можуть запізнюватися.")
+        Button(onClick = {
+            runCatching {
+                askExact.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+            }.onFailure { start(ctx, appDetails(ctx)) }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Дозволити точні нагадування") }
+    }
     AccentCard(spacing = 8.dp) {
             Text("Робота у фоні", style = MaterialTheme.typography.titleMedium)
             Text("Щоб нагадування й голос не запізнювалися:\n1. Увімкніть «Автозапуск» для XSvitlo.\n" +

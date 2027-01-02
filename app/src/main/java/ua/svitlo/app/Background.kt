@@ -82,7 +82,8 @@ suspend fun tick(ctx: Context) {
     else speak(ctx, phrases.joinToString(". "))
 }
 
-private fun canBeExact(alarms: AlarmManager) = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+/** Since Android 14 the person allows exact alarms in the settings; without that they may come late. */
+fun canBeExact(alarms: AlarmManager) = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
 
 /**
  * Redraws the widget at the start of every minute. The alarm does not wake the phone:

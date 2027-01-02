@@ -5,13 +5,13 @@ plugins {
 }
 android {
     namespace = "ua.svitlo.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "ua.svitlo.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 138
-        versionName = "2.37"
+        targetSdk = 36
+        versionCode = 139
+        versionName = "2.38"
         // The release is tagged with this number, so the app can tell that a newer one exists.
         resValue("string", "build_number", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
