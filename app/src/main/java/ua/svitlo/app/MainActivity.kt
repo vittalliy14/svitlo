@@ -13,6 +13,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -244,7 +246,10 @@ class MainActivity : ComponentActivity() {
             val screen = maxHeight
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Hero(0)
+                // A tap on the banner switches the torch on and off.
+                val torch = rememberTorch()
+                Hero(0, if (torch == null) Modifier else Modifier.clip(RoundedCornerShape(22.dp))
+                    .clickable(onClickLabel = "Ліхтарик", onClick = torch.toggle))
                 val names = resources.getStringArray(R.array.region_names)
                 val collator = remember { java.text.Collator.getInstance(java.util.Locale("uk", "UA")) }
                 Box {
@@ -303,7 +308,7 @@ class MainActivity : ComponentActivity() {
                 groups.forEach { group ->
                     key(region, cek, group) { GroupCard(s, group, now, onRemove = { save(groups - group) }) }
                 }
-                TorchButton()
+                torch?.let { TorchButton(it) }
 
                 Box {
                     Button(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {

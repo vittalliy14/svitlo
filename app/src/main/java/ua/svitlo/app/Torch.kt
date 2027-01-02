@@ -10,9 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
-/** The phone's flash as a torch; it needs no camera permission. Nothing is shown on a phone without one. */
+class Torch(val on: Boolean, val toggle: () -> Unit)
+
+/** The phone's flash as a torch; it needs no camera permission. Null on a phone without one. */
 @Composable
-fun TorchButton() {
+fun rememberTorch(): Torch? {
     val ctx = LocalContext.current
     val manager = remember { ctx.getSystemService(CameraManager::class.java) }
     val camera = remember {
@@ -21,7 +23,7 @@ fun TorchButton() {
                 manager.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             }
         }.getOrNull()
-    } ?: return
+    } ?: return null
     var on by remember { mutableStateOf(false) }
     // The torch can also be switched off from the phone's own panel.
     DisposableEffect(camera) {
@@ -33,7 +35,12 @@ fun TorchButton() {
         manager.registerTorchCallback(callback, Handler(Looper.getMainLooper()))
         onDispose { manager.unregisterTorchCallback(callback) }
     }
-    FilledTonalButton(onClick = { runCatching { manager.setTorchMode(camera, !on) } }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (on) "🔦 Вимкнути ліхтарик" else "🔦 Ліхтарик")
+    return Torch(on) { runCatching { manager.setTorchMode(camera, !on) } }
+}
+
+@Composable
+fun TorchButton(torch: Torch) {
+    FilledTonalButton(onClick = torch.toggle, modifier = Modifier.fillMaxWidth()) {
+        Text(if (torch.on) "🔦 Вимкнути ліхтарик" else "🔦 Ліхтарик")
     }
 }
