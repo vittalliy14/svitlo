@@ -54,14 +54,14 @@ internal fun calculatorWatts(store: Store): Int {
 
 private fun oneDecimal(value: Double) = "%.1f".format(value)
 
-/** On the main page while the power of an added queue is off: how long the person's station lasts. */
+/** How long the person's station lasts: while an added queue is off, or [always] (the ЦЕК tab). */
 @Composable
-fun MyStationCard(store: Store, schedule: Schedule?, groups: List<String>, now: ZonedDateTime) {
+fun MyStationCard(store: Store, schedule: Schedule?, groups: List<String>, now: ZonedDateTime, always: Boolean) {
     val ctx = LocalContext.current
     val name = store.prefs.getString("my_station", null) ?: return
     val s = remember(name) { savedList(ctx).stations.firstOrNull { it.name == name } } ?: return
     val off = groups.filter { schedule != null && schedule.at(it, now.toLocalDateTime()) == Power.OFF }
-    if (off.isEmpty()) return
+    if (off.isEmpty() && !always) return
     val watts = calculatorWatts(store)
     val hours = hoursOn(s, watts)
     // The longest wait among the queues that are off.
