@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
                         label = { Text(stringResource(label)) },
-                        icon = { Icon(painterResource(icon), null) },
+                        icon = { Icon(painterResource(icon), null, tint = pageColor(i)) },
                         selected = tab == i,
                         onClick = { tab = i; scope.launch { drawer.close() } },
                         modifier = Modifier.padding(horizontal = 12.dp)
@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
                             style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                when (tab) {
+                PageTheme(tab) { when (tab) {
                     0 -> Home(onInfo = { tab = 1 })
                     2 -> WeatherScreen(Store(this@MainActivity).region)
                     3 -> AlarmsScreen(onThreats = { tab = 4 })
@@ -174,7 +174,7 @@ class MainActivity : ComponentActivity() {
                     13 -> OutageSafetyScreen()
                     14 -> UpdateScreen()
                     else -> Info()
-                }
+                } }
             }
         }
     }
@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
         ) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Hero(0)
                 val names = resources.getStringArray(R.array.region_names)
                 val collator = remember { java.text.Collator.getInstance(java.util.Locale("uk", "UA")) }
                 Box {
@@ -313,29 +314,34 @@ class MainActivity : ComponentActivity() {
         }
 
         @Composable
-        fun Option(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked, onCheckedChange = onChange)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(label), Modifier.weight(1f))
+        fun Option(label: Int, checked: Boolean, extra: @Composable () -> Unit = {}, onChange: (Boolean) -> Unit) {
+            AccentCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked, onCheckedChange = onChange)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(label), Modifier.weight(1f))
+                }
+                extra()
             }
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Option(R.string.remind, notify) {
+            Hero(5)
+            Option(R.string.remind, notify, extra = {
+                if (notify) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(15, 30, 60).forEach { m ->
+                        FilterChip(selected = remindMinutes == m, onClick = {
+                            remindMinutes = m
+                            store.remindMinutes = m
+                            lifecycleScope.launch { tick(applicationContext) }
+                        }, label = { Text("за $m хв") })
+                    }
+                }
+            }) {
                 notify = it
                 store.notify = it
                 lifecycleScope.launch { tick(applicationContext) }
-            }
-            if (notify) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 30, 60).forEach { m ->
-                    FilterChip(selected = remindMinutes == m, onClick = {
-                        remindMinutes = m
-                        store.remindMinutes = m
-                        lifecycleScope.launch { tick(applicationContext) }
-                    }, label = { Text("за $m хв") })
-                }
             }
             Option(R.string.notify_changes, changes) { changes = it; store.notifyChanges = it }
             Option(R.string.quiet_hours, quiet) { quiet = it; store.quiet = it }
@@ -362,8 +368,8 @@ class MainActivity : ComponentActivity() {
         var expanded by rememberSaveable { mutableStateOf(false) }
         var todayOpen by rememberSaveable { mutableStateOf(false) }
         val st = status(this, s, group, now)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // The strip shows at a glance whether there is light now.
+        AccentCard(accent = Color(color(st.power)), spacing = 2.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val own = remember { Store(this@MainActivity) }
                     var title by remember { mutableStateOf(own.title(this@MainActivity, group)) }
@@ -431,7 +437,6 @@ class MainActivity : ComponentActivity() {
                         Day(s, group, today.plusDays(1))
                     }
                 }
-            }
         }
     }
 
@@ -523,22 +528,18 @@ class MainActivity : ComponentActivity() {
         val versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_bolt), null, Modifier.size(40.dp), tint = Color.Unspecified)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-            }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.version, versionName))
-                    Text(stringResource(R.string.developer, "Vitalii Onyshchenko"))
-                }
+            Hero(1)
+            AccentCard {
+                Text(stringResource(R.string.version, versionName))
+                Text(stringResource(R.string.developer, "Vitalii Onyshchenko"))
             }
             // One feature per line of the text; the number stands apart so that long lines stay aligned.
-            stringResource(R.string.about).split("\n").forEachIndexed { i, line ->
-                Row {
-                    Text("${i + 1}.", Modifier.width(28.dp))
-                    Text(line, Modifier.weight(1f))
+            AccentCard(spacing = 10.dp) {
+                stringResource(R.string.about).split("\n").forEachIndexed { i, line ->
+                    Row {
+                        Text("${i + 1}.", Modifier.width(28.dp), color = MaterialTheme.colorScheme.primary)
+                        Text(line, Modifier.weight(1f))
+                    }
                 }
             }
         }

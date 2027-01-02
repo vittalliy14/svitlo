@@ -66,6 +66,7 @@ fun WeatherScreen(region: String) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Hero(2)
             if (failed && weather != null) Text(
                 stringResource(R.string.weather_old, stamp(java.time.Instant.ofEpochMilli(file.lastModified()))),
                 color = MaterialTheme.colorScheme.error
@@ -124,9 +125,9 @@ private fun Fact(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun Hours(hours: List<Hour>) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+    AccentCard {
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
+            Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             hours.forEach {
@@ -148,8 +149,7 @@ private fun Days(days: List<DayForecast>) {
     val low = days.minOf { it.min }
     val span = (days.maxOf { it.max } - low).coerceAtLeast(1).toFloat()
     val locale = java.util.Locale("uk", "UA")
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AccentCard(spacing = 10.dp) {
             days.forEach { d ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(56.dp)) {
@@ -180,6 +180,5 @@ private fun Days(days: List<DayForecast>) {
                     Text(degrees(d.max), Modifier.width(40.dp), style = MaterialTheme.typography.titleSmall)
                 }
             }
-        }
     }
 }

@@ -140,16 +140,9 @@ private fun ThreatList(onOpen: (Int) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(Brush.verticalGradient(NIGHT)).padding(18.dp)
-        ) {
-            Text("Що летить у небі", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            Text("Натисніть на назву загрози, щоб дізнатися, як уберегтися.",
-                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFC9D1EE))
-        }
+        Hero(4)
         THREATS.forEachIndexed { i, t ->
-            Card(onClick = { onOpen(i) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(onClick = { onOpen(i) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 5.dp, height = 36.dp).background(t.color, RoundedCornerShape(3.dp)))
                     Spacer(Modifier.width(12.dp))
@@ -196,11 +189,9 @@ private fun ThreatPage(t: Threat, onBack: () -> Unit) {
 
 @Composable
 private fun Section(title: String, color: Color, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = color)
-            content()
-        }
+    AccentCard(accent = color) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = color)
+        content()
     }
 }
 

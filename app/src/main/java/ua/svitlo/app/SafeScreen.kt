@@ -106,6 +106,7 @@ fun SafeScreen() {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Hero(9)
             key(tab) {
                 val help = tab == 0
                 val store = remember { Store(ctx) }
@@ -114,30 +115,32 @@ fun SafeScreen() {
                     mutableStateOf(store.prefs.getString(key, null)
                         ?: if (help) "Мені потрібна допомога!" else "Я в безпеці. Зі мною все гаразд.")
                 }
-                Text("Натисніть кнопку, оберіть, кому надіслати, і відправте.")
-                OutlinedTextField(text, {
-                    text = it
-                    store.prefs.edit().putString(key, it).apply()
-                }, Modifier.fillMaxWidth(), label = { Text("Текст повідомлення") })
+                AccentCard(spacing = 8.dp) {
+                    Text("Натисніть кнопку, оберіть, кому надіслати, і відправте.")
+                    OutlinedTextField(text, {
+                        text = it
+                        store.prefs.edit().putString(key, it).apply()
+                    }, Modifier.fillMaxWidth(), label = { Text("Текст повідомлення") })
 
-                when {
-                    !granted -> {
-                        Text("Без доступу до місцезнаходження повідомлення піде без координат.",
-                            color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = {
-                            // After two refusals Android stops asking: then only the settings help.
-                            open(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Дозволити в налаштуваннях") }
+                    when {
+                        !granted -> {
+                            Text("Без доступу до місцезнаходження повідомлення піде без координат.",
+                                color = MaterialTheme.colorScheme.error)
+                            OutlinedButton(onClick = {
+                                // After two refusals Android stops asking: then only the settings help.
+                                open(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Дозволити в налаштуваннях") }
+                        }
+                        place == null -> {
+                            Text("Визначаю координати… Увімкніть геолокацію на телефоні.")
+                            OutlinedButton(onClick = { open(ctx, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+                                modifier = Modifier.fillMaxWidth()) { Text("Увімкнути геолокацію") }
+                        }
+                        else -> Text(String.format(Locale.US, "Координати: %.6f, %.6f (±%d м)", place.lat, place.lon, place.accuracy),
+                            color = MaterialTheme.colorScheme.primary)
                     }
-                    place == null -> {
-                        Text("Визначаю координати… Увімкніть геолокацію на телефоні.")
-                        OutlinedButton(onClick = { open(ctx, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
-                            modifier = Modifier.fillMaxWidth()) { Text("Увімкнути геолокацію") }
-                    }
-                    else -> Text(String.format(Locale.US, "Координати: %.6f, %.6f (±%d м)", place.lat, place.lon, place.accuracy),
-                        color = MaterialTheme.colorScheme.primary)
+
                 }
-
                 Button(
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")

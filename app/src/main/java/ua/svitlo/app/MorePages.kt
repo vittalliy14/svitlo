@@ -23,23 +23,24 @@ import kotlinx.coroutines.withContext
 private fun open(ctx: Context, intent: Intent): Boolean = runCatching { ctx.startActivity(intent) }.isSuccess
 
 @Composable
-private fun Page(content: @Composable ColumnScope.() -> Unit) {
+private fun Page(tab: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp), content = content
-    )
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Hero(tab)
+        content()
+    }
 }
 
 @Composable
 private fun Steps(title: String, steps: List<String>) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            steps.forEachIndexed { i, step ->
-                Row {
-                    Text("${i + 1}.", Modifier.width(24.dp))
-                    Text(step, Modifier.weight(1f))
-                }
+    AccentCard {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        steps.forEachIndexed { i, step ->
+            Row {
+                Text("${i + 1}.", Modifier.width(24.dp), color = MaterialTheme.colorScheme.primary)
+                Text(step, Modifier.weight(1f))
             }
         }
     }
@@ -57,6 +58,7 @@ fun ShelterScreen() {
     var city by remember { mutableStateOf(false) }
     // No scrolling of the page itself: a finger on the map must move the map.
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Hero(10, short = true)
         Button(onClick = {
             failed = !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode("укриття")))) &&
                 !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/" + Uri.encode("укриття поруч"))))
@@ -127,7 +129,7 @@ fun PowerbankScreen() {
         }
     }
 
-    Page {
+    Page(11) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!battery, { battery = false }, { Text("Павербанк") }, Modifier.weight(1f))
             FilterChip(battery, { battery = true }, { Text("Акумулятор 12 В") }, Modifier.weight(1f))
@@ -138,15 +140,13 @@ fun PowerbankScreen() {
         if (battery) Text("1 А·год = 1000 мА·год, тож для 100 А·год введіть 100000. Береться половина ємності " +
             "(як для свинцевого), LiFePO4 прослужить довше. Автомобільний акумулятор у кімнаті не використовуйте.",
             style = MaterialTheme.typography.bodySmall)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
-                    style = MaterialTheme.typography.titleMedium)
-                Text("Для телефону з батареєю близько 4500 мА·год", style = MaterialTheme.typography.bodySmall)
-            }
+        AccentCard(spacing = 0.dp) {
+            Text("Телефон можна зарядити від 0 до 100 % приблизно ${"%.1f".format(energy / 17)} раза",
+                style = MaterialTheme.typography.titleMedium)
+            Text("Для телефону з батареєю близько 4500 мА·год", style = MaterialTheme.typography.bodySmall)
         }
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
-        Column {
+        AccentCard(spacing = 0.dp) {
             Device("Wi‑Fi роутер (близько 6 Вт)", router) { router = it }
             Device("Оптоволоконний термінал (близько 5 Вт)", terminal) { terminal = it }
             Device("USB-лампа (близько 3 Вт)", lamp) { lamp = it }
@@ -160,25 +160,29 @@ fun PowerbankScreen() {
                 }
             }
         }
-        Text("Свій пристрій:", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(newName, { newName = it.replace("\n", " ").replace("\t", " ").take(30) },
-                Modifier.weight(2f), label = { Text("Назва") }, singleLine = true)
-            OutlinedTextField(newWatts, { newWatts = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f),
-                label = { Text("Вт") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        AccentCard {
+            Text("Свій пристрій:", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(newName, { newName = it.replace("\n", " ").replace("\t", " ").take(30) },
+                    Modifier.weight(2f), label = { Text("Назва") }, singleLine = true)
+                OutlinedTextField(newWatts, { newWatts = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f),
+                    label = { Text("Вт") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            }
+            val name = newName.trim()
+            Button(onClick = {
+                keep(own + (name to newWatts.toInt()))
+                used = used + name
+                newName = ""
+                newWatts = ""
+            }, modifier = Modifier.fillMaxWidth(),
+                enabled = name.isNotEmpty() && (newWatts.toIntOrNull() ?: 0) > 0 && own.none { it.first == name }
+            ) { Text("Додати пристрій") }
         }
-        val name = newName.trim()
-        Button(onClick = {
-            keep(own + (name to newWatts.toInt()))
-            used = used + name
-            newName = ""
-            newWatts = ""
-        }, modifier = Modifier.fillMaxWidth(),
-            enabled = name.isNotEmpty() && (newWatts.toIntOrNull() ?: 0) > 0 && own.none { it.first == name }
-        ) { Text("Додати пристрій") }
-        if (power > 0) Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
-            style = MaterialTheme.typography.titleMedium)
+        if (power > 0) AccentCard {
+            Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
+                style = MaterialTheme.typography.titleMedium)
+        }
         Text("Потужність свого пристрою дивіться на наклейці чи блоці живлення. Це оцінка: справжній час залежить від пристроїв і стану павербанка або акумулятора. Для роутера й терміналу потрібен кабель " +
             "із правильною напругою (інакше їх можна зіпсувати), для ноутбука павербанк із Power Delivery.",
             style = MaterialTheme.typography.bodySmall)
@@ -188,7 +192,7 @@ fun PowerbankScreen() {
 @Composable
 fun FirstAidScreen() {
     val ctx = LocalContext.current
-    Page {
+    Page(12) {
         Button(onClick = { open(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:103"))) }, modifier = Modifier.fillMaxWidth()) {
             Text("Викликати швидку: 103")
         }
@@ -227,7 +231,7 @@ fun FirstAidScreen() {
 
 @Composable
 fun OutageSafetyScreen() {
-    Page {
+    Page(13) {
         Steps("Генератор", listOf(
             "Лише надворі, не ближче 6 м від вікон і дверей. У квартирі, на балконі, в підвалі не можна.",
             "Не під'єднуйте його до домашньої розетки.",
@@ -270,14 +274,17 @@ fun UpdateScreen() {
         }
     }
     LaunchedEffect(Unit) { look() }
-    Page {
-        Text("Ваша збірка: XSvitlo ${ownBuild(ctx)}")
-        when {
-            busy -> CircularProgressIndicator()
-            release != null -> DownloadCard(release!!)
-            result == false -> Text("Не вдалося перевірити. Спробуйте пізніше.", color = MaterialTheme.colorScheme.error)
-            else -> Text("У вас остання версія.")
+    Page(14) {
+        AccentCard {
+            Text("Ваша збірка: XSvitlo ${ownBuild(ctx)}")
+            when {
+                busy -> CircularProgressIndicator()
+                release != null -> {}
+                result == false -> Text("Не вдалося перевірити. Спробуйте пізніше.", color = MaterialTheme.colorScheme.error)
+                else -> Text("У вас остання версія.")
+            }
         }
+        if (!busy) release?.let { DownloadCard(it) }
         OutlinedButton(onClick = { look() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Перевірити") }
     }
 }
@@ -285,11 +292,9 @@ fun UpdateScreen() {
 @Composable
 fun DownloadCard(release: Pair<Int, String>) {
     val ctx = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Вийшла нова версія: XSvitlo ${release.first}", style = MaterialTheme.typography.titleMedium)
-            Button(onClick = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(release.second))) },
-                modifier = Modifier.fillMaxWidth()) { Text("Завантажити") }
-        }
+    AccentCard(spacing = 8.dp) {
+        Text("Вийшла нова версія: XSvitlo ${release.first}", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(release.second))) },
+            modifier = Modifier.fillMaxWidth()) { Text("Завантажити") }
     }
 }

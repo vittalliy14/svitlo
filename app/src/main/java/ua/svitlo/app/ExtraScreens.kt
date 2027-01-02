@@ -34,14 +34,14 @@ fun StatsScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Hero(6)
         Text("Години без світла за графіком. Застосунок накопичує їх із моменту встановлення цієї версії, " +
             "фактичних відключень він не бачить.", style = MaterialTheme.typography.bodySmall)
         if (store.groups.isEmpty()) Text("Додайте чергу на Головній сторінці")
         store.groups.forEach { group ->
             val history = store.history(group)
             fun within(days: Long) = history.filterKeys { it > today.minusDays(days) && it <= today }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AccentCard {
                     Text(store.title(ctx, group), style = MaterialTheme.typography.titleMedium)
                     listOf(7L to "За тиждень", 30L to "За місяць").forEach { (days, label) ->
                         val part = within(days)
@@ -64,7 +64,6 @@ fun StatsScreen() {
                                 style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                }
             }
         }
     }
@@ -77,19 +76,20 @@ fun CallsScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("Екстрені виклики", style = MaterialTheme.typography.titleMedium)
-        Text("Натисніть, щоб зателефонувати", style = MaterialTheme.typography.bodySmall)
-        listOf(
-            listOf("101" to "Рятувальники", "102" to "Поліція"),
-            listOf("103" to "Швидка", "112" to "Єдиний номер")
-        ).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { (number, name) ->
-                    // Opens the dialler with the number; the call itself is made by the person.
-                    Button(
-                        onClick = { start(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) },
-                        modifier = Modifier.weight(1f).height(32.dp), contentPadding = PaddingValues(horizontal = 6.dp)
-                    ) { Text("$number · $name", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+        Hero(8)
+        AccentCard(spacing = 8.dp) {
+            listOf(
+                listOf("101" to "Рятувальники", "102" to "Поліція"),
+                listOf("103" to "Швидка", "112" to "Єдиний номер")
+            ).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (number, name) ->
+                        // Opens the dialler with the number; the call itself is made by the person.
+                        Button(
+                            onClick = { start(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) },
+                            modifier = Modifier.weight(1f).height(32.dp), contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) { Text("$number · $name", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                    }
                 }
             }
         }
@@ -127,20 +127,23 @@ fun BagScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        Hero(7)
         val packed = done.count { it in BAG + own }
-        Text("Зібрано: $packed з ${BAG.size + own.size}", style = MaterialTheme.typography.titleMedium)
-        // An empty strip that fills with green as the boxes are ticked.
-        Box(
-            Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Box(Modifier.fillMaxWidth(packed / (BAG.size + own.size).toFloat()).fillMaxHeight().background(Color(0xFF2E9E4F)))
-        }
-        OutlinedButton(onClick = { save(emptySet()) }, enabled = packed > 0, modifier = Modifier.fillMaxWidth()) {
-            Text("Зняти всі прапорці")
+        AccentCard(spacing = 8.dp) {
+            Text("Зібрано: $packed з ${BAG.size + own.size}", style = MaterialTheme.typography.titleMedium)
+            // An empty strip that fills with green as the boxes are ticked.
+            Box(
+                Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Box(Modifier.fillMaxWidth(packed / (BAG.size + own.size).toFloat()).fillMaxHeight().background(Color(0xFF2E9E4F)))
+            }
+            OutlinedButton(onClick = { save(emptySet()) }, enabled = packed > 0, modifier = Modifier.fillMaxWidth()) {
+                Text("Зняти всі прапорці")
+            }
         }
         // Without its own gaps the list stays compact; a tap anywhere on a line ticks it.
-        Column {
+        AccentCard(spacing = 0.dp) {
             (BAG + own).forEach { item ->
                 Row(
                     Modifier.fillMaxWidth()
@@ -155,22 +158,24 @@ fun BagScreen() {
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(typed, { typed = it.replace("\n", " ").take(60) }, Modifier.weight(1f),
-                label = { Text("Свій пункт") }, singleLine = true)
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = { keep(own + typed.trim()); typed = "" },
-                enabled = typed.isNotBlank() && typed.trim() !in BAG + own) { Text("Додати") }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked > 0, onCheckedChange = { mark(if (it) LocalDate.now(KYIV).toEpochDay() else 0) })
-            Spacer(Modifier.width(8.dp))
-            Text("Нагадувати раз на 3 місяці перевірити ліки й воду", Modifier.weight(1f))
-        }
-        if (checked > 0) {
-            Text("Остання перевірка: ${fullDay(LocalDate.ofEpochDay(checked))}", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { mark(LocalDate.now(KYIV).toEpochDay()) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Перевірено сьогодні")
+        AccentCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(typed, { typed = it.replace("\n", " ").take(60) }, Modifier.weight(1f),
+                    label = { Text("Свій пункт") }, singleLine = true)
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { keep(own + typed.trim()); typed = "" },
+                    enabled = typed.isNotBlank() && typed.trim() !in BAG + own) { Text("Додати") }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked > 0, onCheckedChange = { mark(if (it) LocalDate.now(KYIV).toEpochDay() else 0) })
+                Spacer(Modifier.width(8.dp))
+                Text("Нагадувати раз на 3 місяці перевірити ліки й воду", Modifier.weight(1f))
+            }
+            if (checked > 0) {
+                Text("Остання перевірка: ${fullDay(LocalDate.ofEpochDay(checked))}", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { mark(LocalDate.now(KYIV).toEpochDay()) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Перевірено сьогодні")
+                }
             }
         }
     }
@@ -185,8 +190,7 @@ private fun appDetails(ctx: Context) =
 @Composable
 fun BackgroundSetup() {
     val ctx = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AccentCard(spacing = 8.dp) {
             Text("Робота у фоні", style = MaterialTheme.typography.titleMedium)
             Text("Щоб нагадування й голос не запізнювалися:\n1. Увімкніть «Автозапуск» для XSvitlo.\n" +
                 "2. У налаштуваннях застосунку в пункті про батарею (заряд) оберіть «Без обмежень».")
@@ -199,6 +203,5 @@ fun BackgroundSetup() {
             OutlinedButton(onClick = { start(ctx, appDetails(ctx)) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Налаштування застосунку")
             }
-        }
     }
 }

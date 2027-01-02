@@ -38,6 +38,7 @@ fun AlarmsScreen(onThreats: () -> Unit) {
     val prefs = Store(LocalContext.current).prefs
     var tab by remember { mutableIntStateOf(prefs.getInt("map_tab", 0)) }
     Column(Modifier.fillMaxSize()) {
+        Hero(3, Modifier.padding(horizontal = 8.dp), short = true)
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(R.string.map_neptun, R.string.map_official, R.string.map_simple).forEachIndexed { i, label ->
                 FilterChip(
