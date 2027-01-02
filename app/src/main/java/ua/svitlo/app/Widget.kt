@@ -53,12 +53,20 @@ private fun Content(ctx: Context) {
         GlanceModifier.fillMaxSize().appWidgetBackground().background(ImageProvider(R.drawable.widget_bg))
             .cornerRadius(24.dp).padding(8.dp).clickable(open)
     ) {
-        Row(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("⚡ " + ctx.getString(R.string.app_name), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+        // The night banner of the app's pages.
+        Row(
+            GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_head))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(GlanceModifier.size(22.dp).background(ImageProvider(R.drawable.widget_dot)), contentAlignment = Alignment.Center) {
+                Image(ImageProvider(R.drawable.ic_bolt), contentDescription = null, modifier = GlanceModifier.size(14.dp))
+            }
+            Text("  " + ctx.getString(R.string.app_name), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(color = ColorProvider(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold))
             val checked = if (store.checkedAt == 0L) "—" else stamp(Instant.ofEpochMilli(store.checkedAt)).takeLast(5)
-            if (wide) Text(checked, style = text)
-            Text("⟳", style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 20.sp),
+            if (wide) Text(checked, style = TextStyle(color = ColorProvider(Color(0xFFD5DBF0)), fontSize = 12.sp))
+            Text("⟳", style = TextStyle(color = ColorProvider(Color(0xFFFFC247)), fontSize = 20.sp),
                 modifier = GlanceModifier.padding(start = 10.dp).clickable(actionRunCallback<RefreshAction>()))
         }
         if (s != null && s.emergency) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
@@ -80,8 +88,14 @@ private fun GroupCard(ctx: Context, s: Schedule?, group: String, now: ZonedDateT
 
     Column(GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
         Column(
-            GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card))
-                .padding(horizontal = 10.dp, vertical = 6.dp).clickable(actionStartActivity<MainActivity>())
+            GlanceModifier.fillMaxWidth().background(ImageProvider(
+                when (st.power) {
+                    Power.ON -> R.drawable.widget_card_on
+                    Power.OFF -> R.drawable.widget_card_off
+                    Power.MAYBE -> R.drawable.widget_card_maybe
+                    Power.UNKNOWN -> R.drawable.widget_card_unknown
+                }
+            )).padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 6.dp).clickable(actionStartActivity<MainActivity>())
         ) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val icon = when (st.power) {

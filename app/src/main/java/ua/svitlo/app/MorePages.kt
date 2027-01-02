@@ -107,9 +107,9 @@ private fun Centred(text: String) = Text(text, Modifier.fillMaxWidth(), textAlig
 
 @Composable
 fun PowerbankScreen() {
-    var capacity by remember { mutableStateOf("10000") }
     val ctx = LocalContext.current
     val store = remember { Store(ctx) }
+    var capacity by remember { mutableStateOf(store.prefs.getString("pb_capacity", "10000").orEmpty()) }
     // The person's own devices, saved as "name<tab>watts" lines.
     var own by remember {
         mutableStateOf(store.prefs.getString("pb_own", "").orEmpty().split("\n").mapNotNull { line ->
@@ -142,7 +142,7 @@ fun PowerbankScreen() {
         store.prefs.edit().putBoolean("pb_battery", isBattery).putInt("pb_volts", v).apply()
     }
     // A battery is stated in ampere hours, a power bank in milliampere hours.
-    var ampHours by remember { mutableStateOf("100") }
+    var ampHours by remember { mutableStateOf(store.prefs.getString("pb_amp_hours", "100").orEmpty()) }
     // Watts the person has set for the listed devices, saved as "name<tab>watts" lines.
     var changed by remember {
         mutableStateOf(store.prefs.getString("pb_watts", "").orEmpty().split("\n").mapNotNull { line ->
@@ -231,6 +231,7 @@ fun PowerbankScreen() {
         OutlinedTextField(if (battery) ampHours else capacity, { typed ->
             if (battery) ampHours = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
             else capacity = typed.filter(Char::isDigit).take(6)
+            store.prefs.edit().putString("pb_capacity", capacity).putString("pb_amp_hours", ampHours).apply()
         }, Modifier.fillMaxWidth(),
             label = { Text("Ємність павербанка або акумулятора, " + if (battery) "А·год" else "мА·год") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = if (battery) KeyboardType.Decimal else KeyboardType.Number))

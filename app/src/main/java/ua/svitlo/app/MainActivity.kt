@@ -546,6 +546,11 @@ class MainActivity : ComponentActivity() {
                 Text(stringResource(R.string.version, versionName))
                 Text(stringResource(R.string.developer, "Віталій ОНИЩЕНКО"))
             }
+            Button(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "⚡XSvitlo: графіки відключень світла. Встановити застосунок: $APP_LINK")
+                startActivity(Intent.createChooser(send, "Поділитися застосунком"))
+            }, modifier = Modifier.fillMaxWidth()) { Text("Поділитися застосунком") }
             // One feature per line of the text; the number stands apart so that long lines stay aligned.
             AccentCard(spacing = 10.dp) {
                 stringResource(R.string.about).split("\n").forEachIndexed { i, line ->

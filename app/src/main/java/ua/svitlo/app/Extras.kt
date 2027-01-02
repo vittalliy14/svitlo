@@ -94,6 +94,9 @@ fun followSchedule(ctx: Context, store: Store, s: Schedule, groups: List<String>
     }
 }
 
+/** Always the file of the newest release. */
+const val APP_LINK = "https://github.com/vittalliy14/svitlo/releases/latest/download/xsvitlo.apk"
+
 /** Today's schedule of every chosen group, for a messenger. */
 fun shareText(ctx: Context, store: Store, s: Schedule, groups: List<String>, today: LocalDate): String =
     buildString {
@@ -101,6 +104,5 @@ fun shareText(ctx: Context, store: Store, s: Schedule, groups: List<String>, tod
         groups.forEach { appendLine(store.title(ctx, it) + ": " + outageLine(s.slots(it, today))) }
         if (s.emergency) appendLine("⚠ Аварійні відключення: графік може не діяти")
         appendLine("⚡XSvitlo")
-        // Always the file of the newest release.
-        append("Встановити застосунок: https://github.com/vittalliy14/svitlo/releases/latest/download/xsvitlo.apk")
+        append("Встановити застосунок: $APP_LINK")
     }
