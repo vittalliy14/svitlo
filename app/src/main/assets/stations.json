@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02",
+ "updated": "2027-01-02.2",
  "stations": [
   {
    "name": "EcoFlow RIVER 3 Plus",
@@ -135,8 +135,8 @@
    "ups": "менше 15 мс",
    "cycles": "понад 6000",
    "goodFor": "домашня стаціонарна батарея (не переносна), захист IP65",
-   "page": "https://epicentrk.ua/shop/zariadna-stantsiia-marstek-venus-e-mini-black-2000-vt-hod.html",
-   "photo": "https://cdn.27.ua/799/f4/d4/10220756_2.jpeg",
+   "page": "https://comfy.ua/ua/sistema-zberigannja-energii-marstek-venus-e-mini-1fdotcom-1dot5-kvtcom-2-kvt-goddot.html",
+   "photo": "https://cdn.comfy.ua//media/catalog/product/m/a/marstek-venus-e-mini-1fdotcom-1dot5-kvtcom-2-kvt-g_623ae.webp",
    "price": 29500,
    "priceLow": 26800,
    "priceHigh": 34900,

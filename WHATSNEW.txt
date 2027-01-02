@@ -1,4 +1,7 @@
 # The Updates page of the app shows this file. Put every new version on top.
+Версія 2.32
+• Нове фото Marstek Venus E Mini.
+
 Версія 2.31
 • Уточнено підпис про ціни зарядних станцій.
 
