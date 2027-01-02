@@ -56,6 +56,10 @@ class Store(context: Context) {
     var quiet: Boolean
         get() = prefs.getBoolean("quiet", false)
         set(v) = prefs.edit().putBoolean("quiet", v).apply()
+    /** Warn about a hard frost while an outage is ahead. */
+    var frost: Boolean
+        get() = prefs.getBoolean("frost", true)
+        set(v) = prefs.edit().putBoolean("frost", v).apply()
     /** The person's own name for a group, such as "Дім". */
     fun name(group: String): String = prefs.getString("name $source $group", "").orEmpty()
     fun setName(group: String, name: String) = prefs.edit().putString("name $source $group", name.trim()).apply()

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,8 @@ class MainActivity : ComponentActivity() {
             version++
             refreshing = false
             tick(applicationContext)
+            withContext(Dispatchers.IO) { backgroundChecks(applicationContext) }
+            version++
         }
     }
 
@@ -78,6 +81,8 @@ class MainActivity : ComponentActivity() {
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
         ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = tab != 3 || drawer.isOpen, drawerContent = {
             ModalDrawerSheet {
+              // The list is longer than a screen.
+              Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The same picture as the app icon on the phone's screen.
                     Icon(painterResource(R.drawable.ic_bolt), null, Modifier.size(32.dp), tint = Color.Unspecified)
@@ -92,8 +97,14 @@ class MainActivity : ComponentActivity() {
                     Triple(4, R.string.threats, R.drawable.ic_threats),
                     Triple(7, R.string.bag, R.drawable.ic_bag),
                     Triple(8, R.string.calls, R.drawable.ic_phone),
+                    Triple(9, R.string.safe, R.drawable.ic_safe),
+                    Triple(10, R.string.shelter, R.drawable.ic_shelter),
+                    Triple(11, R.string.powerbank, R.drawable.ic_battery),
+                    Triple(12, R.string.first_aid, R.drawable.ic_aid),
+                    Triple(13, R.string.outage_safety, R.drawable.ic_shield),
                     Triple(5, R.string.settings, R.drawable.ic_settings),
                     Triple(6, R.string.stats, R.drawable.ic_stats),
+                    Triple(14, R.string.updates, R.drawable.ic_update),
                     Triple(1, R.string.info, R.drawable.ic_info)
                 ).forEach { (i, label, icon) ->
                     NavigationDrawerItem(
@@ -104,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.padding(horizontal = 12.dp)
                     )
                 }
+              }
             }
         }) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -111,10 +123,10 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = { scope.launch { drawer.open() } }) {
                         Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu))
                     }
-                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; else -> R.string.info }),
-                        style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(when (tab) { 0 -> R.string.home; 2 -> R.string.weather; 3 -> R.string.alarm_map; 4 -> R.string.threats; 5 -> R.string.settings; 6 -> R.string.stats; 7 -> R.string.bag; 8 -> R.string.calls; 9 -> R.string.safe; 10 -> R.string.shelter; 11 -> R.string.powerbank; 12 -> R.string.first_aid; 13 -> R.string.outage_safety; 14 -> R.string.updates; else -> R.string.info }),
+                        style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     // Quick links: from Home to the alert map, from the other pages back Home.
-                    Spacer(Modifier.weight(1f))
                     TextButton(onClick = { tab = if (tab == 0) 3 else 0 }) {
                         Text(stringResource(if (tab == 0) R.string.alarm_map else R.string.home),
                             style = MaterialTheme.typography.titleMedium)
@@ -129,6 +141,12 @@ class MainActivity : ComponentActivity() {
                     6 -> StatsScreen()
                     7 -> BagScreen()
                     8 -> CallsScreen()
+                    9 -> SafeScreen()
+                    10 -> ShelterScreen()
+                    11 -> PowerbankScreen()
+                    12 -> FirstAidScreen()
+                    13 -> OutageSafetyScreen()
+                    14 -> UpdateScreen()
                     else -> Info()
                 }
             }
@@ -202,7 +220,12 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-                if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
+                remember(version) { newRelease(this@MainActivity) }?.let { DownloadCard(it) }
+            remember(version, groups, region, cek) { frostAhead(this@MainActivity, store) }?.let {
+                Text("❄ Очікується ${degrees(it)} і відключення: зарядіть павербанк, підготуйте теплі речі.",
+                    color = MaterialTheme.colorScheme.primary)
+            }
+            if (failed || s == null || store.stale) Text(stringResource(R.string.stale), color = MaterialTheme.colorScheme.error)
                 if (s?.emergency == true) Text(stringResource(R.string.emergency), color = MaterialTheme.colorScheme.error)
                 s?.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 if (groups.isEmpty()) Text(stringResource(R.string.no_groups), style = MaterialTheme.typography.titleMedium)
@@ -256,6 +279,7 @@ class MainActivity : ComponentActivity() {
         var remindMinutes by remember { mutableIntStateOf(store.remindMinutes) }
         var changes by remember { mutableStateOf(store.notifyChanges) }
         var quiet by remember { mutableStateOf(store.quiet) }
+        var frost by remember { mutableStateOf(store.frost) }
 
         // Turning a voice message on plays the phrase, so the voice and volume are checked at once.
         fun test(phrase: String) {
@@ -289,6 +313,7 @@ class MainActivity : ComponentActivity() {
             }
             Option(R.string.notify_changes, changes) { changes = it; store.notifyChanges = it }
             Option(R.string.quiet_hours, quiet) { quiet = it; store.quiet = it }
+            Option(R.string.frost, frost) { frost = it; store.frost = it }
             Option(R.string.voice, voice) {
                 voice = it
                 store.voice = it

@@ -1,0 +1,239 @@
+package ua.svitlo.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.ZonedDateTime
+
+private fun open(ctx: Context, intent: Intent): Boolean = runCatching { ctx.startActivity(intent) }.isSuccess
+
+@Composable
+private fun Page(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = content
+    )
+}
+
+@Composable
+private fun Steps(title: String, steps: List<String>) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            steps.forEachIndexed { i, step ->
+                Row {
+                    Text("${i + 1}.", Modifier.width(24.dp))
+                    Text(step, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SafeScreen() {
+    val ctx = LocalContext.current
+    val store = remember { Store(ctx) }
+    var text by remember { mutableStateOf(store.prefs.getString("safe_text", null) ?: "Я в безпеці. Зі мною все гаразд.") }
+    Page {
+        Text("Натисніть кнопку, оберіть, кому надіслати, і відправте.")
+        OutlinedTextField(text, {
+            text = it
+            store.prefs.edit().putString("safe_text", it).apply()
+        }, Modifier.fillMaxWidth(), label = { Text("Текст повідомлення") })
+        Button(onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, "$text (${hhmm(ZonedDateTime.now(KYIV))})")
+            open(ctx, Intent.createChooser(send, "Кому надіслати"))
+        }, modifier = Modifier.fillMaxWidth().height(64.dp), enabled = text.isNotBlank()) {
+            Text("✅ Я в безпеці", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
+fun ShelterScreen() {
+    val ctx = LocalContext.current
+    var failed by remember { mutableStateOf(false) }
+    Page {
+        Button(onClick = {
+            failed = !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode("укриття")))) &&
+                !open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/" + Uri.encode("укриття поруч"))))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Показати укриття на карті") }
+        if (failed) Text("Не вдалося відкрити карту", color = MaterialTheme.colorScheme.error)
+        Text("Відкриється ваш застосунок карт із пошуком «укриття». Чи працює й чи відчинене конкретне укриття, " +
+            "XSvitlo не знає: перевірте найближчі заздалегідь.")
+        Text("Під час тривоги не шукайте довго: ідіть до відомого вам укриття, а якщо це неможливо, " +
+            "сховайтеся за двома стінами подалі від вікон.")
+    }
+}
+
+@Composable
+fun PowerbankScreen() {
+    var capacity by remember { mutableStateOf("10000") }
+    var router by remember { mutableStateOf(true) }
+    var lamp by remember { mutableStateOf(false) }
+    var laptop by remember { mutableStateOf(false) }
+    // A power bank states its capacity at 3.7 V; about two thirds of it reaches the devices.
+    val energy = (capacity.toIntOrNull() ?: 0) * 3.7 / 1000 * 0.65
+    val power = (if (router) 6 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0)
+
+    @Composable
+    fun Device(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked, onCheckedChange = null)
+            Spacer(Modifier.width(10.dp))
+            Text(label)
+        }
+    }
+
+    Page {
+        OutlinedTextField(capacity, { capacity = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(),
+            label = { Text("Ємність павербанка, мА·год") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Телефон: приблизно ${"%.1f".format(energy / 17)} повної зарядки", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
+        Column {
+            Device("Wi‑Fi роутер (близько 6 Вт)", router) { router = it }
+            Device("USB-лампа (близько 3 Вт)", lamp) { lamp = it }
+            Device("Ноутбук (близько 45 Вт)", laptop) { laptop = it }
+        }
+        if (power > 0) Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
+            style = MaterialTheme.typography.titleMedium)
+        Text("Це оцінка: справжній час залежить від пристроїв і стану павербанка. Для роутера потрібен кабель " +
+            "із правильною напругою (інакше його можна зіпсувати), для ноутбука павербанк із Power Delivery.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun FirstAidScreen() {
+    val ctx = LocalContext.current
+    Page {
+        Button(onClick = { open(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:103"))) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Викликати швидку: 103")
+        }
+        Text("Спершу переконайтеся, що вам самим нічого не загрожує.")
+        Steps("Сильна кровотеча", listOf(
+            "Викличте 103.",
+            "Сильно тисніть на рану і не припиняйте до приїзду медиків.",
+            "Якщо кров із руки чи ноги не зупиняється, накладіть турнікет якомога вище на кінцівку й затягніть, доки кровотеча не припиниться.",
+            "Запишіть час накладання. Самі турнікет не знімайте."
+        ))
+        Steps("Опік", listOf(
+            "Охолоджуйте прохолодною водою до 20 хвилин. Якщо людина сильно замерзла, не охолоджуйте.",
+            "Не прикладайте лід, не мастіть олією, маззю чи гелем, не застосовуйте спирт.",
+            "Не проколюйте пухирі. Якщо пухир лопнув, накладіть чисту пов'язку.",
+            "При великому чи глибокому опіку викличте 103."
+        ))
+        Steps("Переохолодження", listOf(
+            "Викличте 103.",
+            "Перенесіть людину в тепло, зніміть мокрий одяг і вкрийте ковдрою.",
+            "Якщо вона при тямі, дайте тепле безалкогольне пиття. Алкоголь не можна.",
+            "Не залишайте її саму. Якщо тремтіння припинилося, а стан гіршає, це небезпечно."
+        ))
+        Steps("Отруєння чадним газом (головний біль, нудота, слабкість, запаморочення)", listOf(
+            "Негайно вийдіть або винесіть людину на свіже повітря.",
+            "Викличте 103, а газову службу за номером 104.",
+            "Відчиніть вікна, розстебніть потерпілому комір і пояс."
+        ))
+        Steps("Людина непритомна", listOf(
+            "Якщо дихає, покладіть набік і стежте до приїзду медиків.",
+            "Якщо не дихає, натискайте посередині грудної клітки: глибина 5–6 см, 100–120 разів за хвилину."
+        ))
+        Text("За матеріалами МОЗ України (moz.gov.ua). Пам'ятка не замінює курс домедичної допомоги.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun OutageSafetyScreen() {
+    Page {
+        Steps("Генератор", listOf(
+            "Лише надворі, не ближче 6 м від вікон і дверей. У квартирі, на балконі, в підвалі не можна.",
+            "Не під'єднуйте його до домашньої розетки.",
+            "Не заправляйте гарячий або ввімкнений.",
+            "Пальне зберігайте подалі від житла."
+        ))
+        Steps("Свічки та пальники", listOf(
+            "Ставте на тверду рівну поверхню подалі від штор і паперу.",
+            "Не залишайте без нагляду й гасіть перед сном.",
+            "Газовим пальником користуйтеся надворі або в добре провітрюваній кімнаті.",
+            "Бажано мати вогнегасник і датчик чадного газу."
+        ))
+        Steps("Їжа без світла", listOf(
+            "Не відчиняйте холодильник без потреби: продукти безпечні близько 4 годин.",
+            "Повна морозильна камера тримає холод до 48 годин, напівпорожня до 24.",
+            "Їжу з незвичним запахом, кольором чи виглядом викиньте і не куштуйте."
+        ))
+        Steps("Техніка та зарядні станції", listOf(
+            "Вимкніть чутливі прилади з розеток, щоб уберегти їх від стрибка напруги.",
+            "Заряджайте пристроями виробника й тримайте станції подалі від тепла та вологи.",
+            "Не використовуйте автомобільні акумулятори в кімнаті."
+        ))
+        Text("За порадами ДСНС та МОЗ України. У разі пожежі телефонуйте 101.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun UpdateScreen() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Boolean?>(null) }
+    var release by remember { mutableStateOf(newRelease(ctx)) }
+    fun look() {
+        busy = true
+        scope.launch {
+            result = withContext(Dispatchers.IO) { checkRelease(ctx.applicationContext) }
+            release = newRelease(ctx)
+            busy = false
+        }
+    }
+    LaunchedEffect(Unit) { look() }
+    Page {
+        Text("Ваша збірка: XSvitlo ${ownBuild(ctx)}")
+        when {
+            busy -> CircularProgressIndicator()
+            release != null -> DownloadCard(release!!)
+            result == false -> Text("Не вдалося перевірити. Спробуйте пізніше.", color = MaterialTheme.colorScheme.error)
+            else -> Text("У вас остання версія.")
+        }
+        OutlinedButton(onClick = { look() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Перевірити") }
+    }
+}
+
+@Composable
+fun DownloadCard(release: Pair<Int, String>) {
+    val ctx = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Вийшла нова версія: XSvitlo ${release.first}", style = MaterialTheme.typography.titleMedium)
+            Button(onClick = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(release.second))) },
+                modifier = Modifier.fillMaxWidth()) { Text("Завантажити") }
+        }
+    }
+}

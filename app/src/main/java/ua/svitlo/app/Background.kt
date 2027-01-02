@@ -102,6 +102,7 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
     override suspend fun doWork(): Result {
         withContext(Dispatchers.IO) { Store(applicationContext).refresh() }
         tick(applicationContext)
+        withContext(Dispatchers.IO) { backgroundChecks(applicationContext) }
         return Result.success()
     }
     companion object {

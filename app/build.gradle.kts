@@ -10,8 +10,10 @@ android {
         applicationId = "ua.svitlo.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 61
-        versionName = "1.60"
+        versionCode = 62
+        versionName = "1.61"
+        // The release is tagged with this number, so the app can tell that a newer one exists.
+        resValue("string", "build_number", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
