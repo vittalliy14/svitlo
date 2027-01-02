@@ -212,6 +212,22 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch { tick(applicationContext) }
         }
 
+        // The page opens at the queues; a swipe down shows what is above them, and a swipe up what is below.
+        val scroll = rememberScrollState()
+        var screenTop by remember { mutableStateOf<Float?>(null) }
+        var queuesTop by remember { mutableStateOf<Float?>(null) }
+        LaunchedEffect(Unit) {
+            if (store.groups.isEmpty()) return@LaunchedEffect
+            // Waits until the page is measured and long enough.
+            val target = snapshotFlow {
+                val top = screenTop
+                val queues = queuesTop
+                if (top == null || queues == null || scroll.maxValue == Int.MAX_VALUE) null
+                else (queues - top).toInt().takeIf { it <= scroll.maxValue }
+            }.filterNotNull().first()
+            scroll.scrollTo(target)
+        }
+
         // Swiping down from the top loads the schedule again.
         PullToRefreshBox(
             isRefreshing = refreshing,
