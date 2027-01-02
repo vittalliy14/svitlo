@@ -100,5 +100,5 @@ fun shareText(ctx: Context, store: Store, s: Schedule, groups: List<String>, tod
         appendLine("Графік відключень на ${fullDay(today)}")
         groups.forEach { appendLine(store.title(ctx, it) + ": " + outageLine(s.slots(it, today))) }
         if (s.emergency) appendLine("⚠ Аварійні відключення: графік може не діяти")
-        append("XSvitlo")
+        append("⚡XSvitlo")
     }
