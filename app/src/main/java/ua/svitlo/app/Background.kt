@@ -20,6 +20,9 @@ import java.util.concurrent.TimeUnit
 
 val REDRAW = longPreferencesKey("redraw")
 
+/** How often the schedules are asked for in the background. */
+private const val CHECK_EVERY = 5 * 60_000L
+
 private data class Watched(val source: String, val schedule: Schedule, val groups: List<String>)
 
 /** Update widget, send a due reminder, set the next wake-up. */
@@ -57,6 +60,8 @@ suspend fun tick(ctx: Context) {
             }
         }
     }
+    // Wake again soon to ask the sources for changes.
+    now.plusSeconds(CHECK_EVERY / 1000).let { if (it.isBefore(wake)) wake = it }
     val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, TickReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
     val alarms = ctx.getSystemService(AlarmManager::class.java)
     val time = wake.toInstant().toEpochMilli()
@@ -105,7 +110,10 @@ class TickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
-            try { tick(context.applicationContext) } finally { result.finish() }
+            try {
+                tick(context.applicationContext)
+                RefreshWorker.refreshIfDue(context.applicationContext)
+            } finally { result.finish() }
         }
     }
 }
@@ -118,6 +126,18 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         return Result.success()
     }
     companion object {
+        /** Android repeats a job at most every 15 minutes, so the alarms ask for one in between. */
+        fun refreshIfDue(ctx: Context) {
+            val prefs = Store(ctx).prefs
+            val now = System.currentTimeMillis()
+            // A little early is fine: an alarm may come some seconds before its time.
+            if (now - prefs.getLong("asked_at", 0) < CHECK_EVERY - 30_000) return
+            prefs.edit().putLong("asked_at", now).apply()
+            WorkManager.getInstance(ctx).enqueueUniqueWork(
+                "refresh now", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<RefreshWorker>().build()
+            )
+        }
+
         fun schedule(ctx: Context) {
             val request = PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("refresh", ExistingPeriodicWorkPolicy.KEEP, request)

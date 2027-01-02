@@ -21,6 +21,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,18 @@ private fun Content(ctx: Context) {
             Text("⟳", style = TextStyle(color = ColorProvider(Color(0xFFFFC247)), fontSize = 20.sp),
                 modifier = GlanceModifier.padding(start = 10.dp).clickable(actionRunCallback<RefreshAction>()))
         }
-        if (schedules.values.any { it?.emergency == true }) Text(ctx.getString(R.string.emergency), style = text, maxLines = 1)
+        // Emergency outages and the source's warnings about them, in red above the queues.
+        val warning = TextStyle(color = ColorProvider(Color(0xFFE53935)), fontSize = 12.sp,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        schedules.flatMap { (source, schedule) ->
+            val supplier = if (!suppliers) "" else if (source == "cek") "ЦЕК: " else "ДТЕК: "
+            listOfNotNull(
+                ctx.getString(R.string.emergency).takeIf { schedule?.emergency == true },
+                schedule?.notice
+            ).map { supplier + it }
+        }.take(3).forEach {
+            Text("⚠ $it", style = warning, maxLines = 3, modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp, start = 4.dp, end = 4.dp))
+        }
         if (schedules.values.any { it != null } && System.currentTimeMillis() - checkedAt > 3 * 3600_000L) Text(ctx.getString(R.string.stale), style = text, maxLines = 1)
         if (queues.isEmpty()) Text(ctx.getString(R.string.choose_group), style = text, modifier = GlanceModifier.padding(6.dp))
         // A plain column: the chart pictures show reliably in it.
