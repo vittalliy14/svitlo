@@ -128,7 +128,7 @@ fun BagScreen() {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         val packed = done.count { it in BAG + own }
-        Text("Тривожна валіза: зібрано $packed з ${BAG.size + own.size}", style = MaterialTheme.typography.titleMedium)
+        Text("Зібрано: $packed з ${BAG.size + own.size}", style = MaterialTheme.typography.titleMedium)
         // An empty strip that fills with green as the boxes are ticked.
         Box(
             Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))
