@@ -92,9 +92,26 @@ fun PowerbankScreen() {
     var router by remember { mutableStateOf(true) }
     var lamp by remember { mutableStateOf(false) }
     var laptop by remember { mutableStateOf(false) }
+    var terminal by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val store = remember { Store(ctx) }
+    // The person's own devices, saved as "name<tab>watts" lines.
+    var own by remember {
+        mutableStateOf(store.prefs.getString("pb_own", "").orEmpty().split("\n").mapNotNull { line ->
+            line.split("\t").takeIf { it.size == 2 }?.let { (name, watts) -> watts.toIntOrNull()?.let { name to it } }
+        })
+    }
+    var used by remember { mutableStateOf(setOf<String>()) }
+    var newName by remember { mutableStateOf("") }
+    var newWatts by remember { mutableStateOf("") }
+    fun keep(list: List<Pair<String, Int>>) {
+        own = list
+        store.prefs.edit().putString("pb_own", list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
+    }
     // A power bank states its capacity at 3.7 V; about two thirds of it reaches the devices.
     val energy = (capacity.toIntOrNull() ?: 0) * 3.7 / 1000 * 0.65
-    val power = (if (router) 6 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0)
+    val power = (if (router) 6 else 0) + (if (terminal) 5 else 0) + (if (lamp) 3 else 0) + (if (laptop) 45 else 0) +
+        own.filter { it.first in used }.sumOf { it.second }
 
     @Composable
     fun Device(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -122,13 +139,39 @@ fun PowerbankScreen() {
         Text("Або живити пристрої:", style = MaterialTheme.typography.titleMedium)
         Column {
             Device("Wi‑Fi роутер (близько 6 Вт)", router) { router = it }
+            Device("Оптоволоконний термінал (близько 5 Вт)", terminal) { terminal = it }
             Device("USB-лампа (близько 3 Вт)", lamp) { lamp = it }
             Device("Ноутбук (близько 45 Вт)", laptop) { laptop = it }
+            own.forEach { (name, watts) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Device("$name ($watts Вт)", name in used) { used = if (it) used + name else used - name }
+                    }
+                    TextButton(onClick = { keep(own.filter { it.first != name }); used = used - name }) { Text("✕") }
+                }
+            }
         }
+        Text("Свій пристрій:", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(newName, { newName = it.replace("\n", " ").replace("\t", " ").take(30) },
+                Modifier.weight(2f), label = { Text("Назва") }, singleLine = true)
+            OutlinedTextField(newWatts, { newWatts = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f),
+                label = { Text("Вт") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        val name = newName.trim()
+        Button(onClick = {
+            keep(own + (name to newWatts.toInt()))
+            used = used + name
+            newName = ""
+            newWatts = ""
+        }, modifier = Modifier.fillMaxWidth(),
+            enabled = name.isNotEmpty() && (newWatts.toIntOrNull() ?: 0) > 0 && own.none { it.first == name }
+        ) { Text("Додати пристрій") }
         if (power > 0) Text("Разом вистачить приблизно на ${"%.1f".format(energy / power)} год",
             style = MaterialTheme.typography.titleMedium)
-        Text("Це оцінка: справжній час залежить від пристроїв і стану павербанка. Для роутера потрібен кабель " +
-            "із правильною напругою (інакше його можна зіпсувати), для ноутбука павербанк із Power Delivery.",
+        Text("Потужність свого пристрою дивіться на наклейці чи блоці живлення. Це оцінка: справжній час залежить від пристроїв і стану павербанка. Для роутера й терміналу потрібен кабель " +
+            "із правильною напругою (інакше їх можна зіпсувати), для ноутбука павербанк із Power Delivery.",
             style = MaterialTheme.typography.bodySmall)
     }
 }
